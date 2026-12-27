@@ -8,7 +8,7 @@
 
 `v6.1.1-lts-r3` targets the PX30 MINI EVB V1.0 with ST7703, API 23, ARM32 userspace and Linux 6.6.101 arm64. The build log reports `px30_evb build success` and `All rules passed` for `deps_guard`. The separate `startup_guard` check reports five `NOT ALLOWED` entries for `load_access_token_id`, DAC memory, the `quickfix` user and group, and two library allowlist checks. SELinux runs in permissive mode.
 
-The pins below capture the source after the build. A clean network sync and rebuild from these pins remains unverified. Cold boot of the packaged firmware remains `[PENDING_R3_COLD_BOOT_VERIFY]`.
+The pins below capture the source after the build. Clean-wipe cold boot of `PX30-OHOS6.1LTS-panfrost-r3-update.img` on PX30 MINI EVB V1.0 is verified (Mali-G31 Panfrost desktop, RK809 Capture, Wi-Fi scan, `faultlogger=0`, `oom_kill=0`; open issues: AP6212A BT `ttyS1 set divisor fail` regression, Station 1 PCB `GPIO2_B1`/`U9500`-`U9501` fault). A clean network sync and rebuild from these pins remains unverified.
 
 ## 1. Revisions
 
@@ -43,6 +43,6 @@ The board repository carries the three NetCam patches, device tree, UART1 clock 
 
 The separate `px30-yolo-gpu.tar` stream contains 55367680 bytes. Its SHA-256 is `17dba74e7b626b2d5f917c7f62b2a73f12bc9bf92a5b30ec06adc85af0c83285`.
 
-The local `SHA256SUMS.txt` uses `../px30-ohos61-out/` for the two raw images. Run `sha256sum --check --strict SHA256SUMS.txt` in the release directory. The three archives sit next to the checksum file.
+The published GitHub Release `SHA256SUMS.txt` lists only the three uploaded archive basenames so `sha256sum --check --strict SHA256SUMS.txt` passes directly after download. Compare the decompressed update image against the uncompressed SHA-256 in the table above via `7z x -so PX30-OHOS6.1LTS-panfrost-r3-update.img.7z | sha256sum`.
 
 `packaging/mkbootimg_px30.py` reproduced the boot image byte for byte with the original `Image`, `ramdisk.img` and `resource.img`. Both 7z streams match the original input digests. Timestamps can differ across builds. Check each build against its own `build_provenance.json` and `SHA256SUMS.txt`.
