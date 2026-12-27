@@ -21,7 +21,7 @@ All remaining 498 repositories in `default.xml` are pinned directly to upstream 
 | `vendor/rockchip` | `cdryzun/px30-ohos61-vendor_rockchip` | new repository | `770b3ce1db29f665d45c9b477177e60c5cdcd999` |
 | `build` | `cdryzun/px30-ohos61-build` | `d09bc080c463724bbe7b2fcf207b69a6af05f519` | `34ab49330210a313c93b254a159ab2b136b8718c` |
 | `base/startup/init` | `cdryzun/px30-ohos61-base_startup_init` | `a30a0156a0412e7d2d57e24ed6cb0a92c7232e43` | `9059164a61e593a9ffb38bcda50054a01ea365a6` |
-| `device/soc/rockchip` | `cdryzun/px30-ohos61-device_soc_rockchip` | `8131a114efad237b228d89f8acea729eec8344c6` | `c0d9c25337eaeb0b61aeb624775b9e79fafc7cda` |
+| `device/soc/rockchip` | `cdryzun/px30-ohos61-device_soc_rockchip` | `8131a114efad237b228d89f8acea729eec8344c6` | `f98d59ee89ba6652e399049f788fac1bb6336452` |
 | `foundation/communication/wifi` | `cdryzun/px30-ohos61-foundation_communication_wifi` | `04047cae0024016ed53c550ce2ca7d016230f15f` | `bb28badf226641ce0005bd3ba779d0f9f16b9c65` |
 | `foundation/graphic/graphic_2d` | `cdryzun/px30-ohos61-graphic_2d` | `bffb66fba79192e0b41973778519f90088ac8c4a` | `c527b688dfcf3ee00a61aedceeb5537547b056f2` |
 | `third_party/libjpeg-turbo` | `cdryzun/px30-ohos61-third_party_libjpeg_turbo` | `5b3734acd569a140d1876dadfa56862453cbdd62` | `d2b854520033ecea625a9aa4c4179769105d2d06` |
@@ -37,3 +37,5 @@ All remaining 498 repositories in `default.xml` are pinned directly to upstream 
 | `px30-ohos61-patches-v6.1.1lts-r1.tar.gz` | `44,943` | `43.89 KiB` | `972b7c54707c5f54e2a4b3668103c2e393b4b1ec440a4a067fa02c05da83dd93` |
 
 Running `packaging/mkbootimg_px30.py` against the compiled `Image`, `ramdisk.img`, and `resource.img` reproduces `boot.img` bit-for-bit (`aaea654e5dca4f118fc26f99ac1f15d2fd35d4e328c4bf9f5365462724007174`). Running `scripts/build_px30_ohos61.sh --mode pack` emits `build_provenance.json` alongside `SHA256SUMS.txt` for every build.
+
+Note: `cdryzun/px30-ohos61-device_soc_rockchip` prunes the unused 144.19 MiB `rk3588/hardware/gpu/lib/libmali-g610-ohos.so` binary from the upstream RK3588 tree to comply with GitHub 100 MiB object limits; all PX30 paths and `03_device_soc_rockchip.patch` remain identical.

@@ -25,7 +25,7 @@ Options:
   --workspace <dir>      OpenHarmony SDK workspace path (default: ./px30-ohos61-workspace)
   --output-dir <dir>     Output directory for update.img and provenance (default: <workspace>/out/px30_release)
   --rockdev-tools <dir>  Directory containing Rockchip afptool and rkImageMaker (or found in PATH)
-  --jobs <N>             Parallel build jobs (default: nproc = ${JOBS})
+  --jobs <N>             Parallel repo sync jobs (default: nproc = ${JOBS})
   --dry-run              Print planned commands without modifying files
   -h, --help             Show this help message
 EOF
@@ -72,7 +72,6 @@ fi
 
 do_sync() {
   log "Syncing OpenHarmony 6.1.1 LTS + PX30 pinned manifest into ${WORKSPACE}"
-  command -v repo >/dev/null 2>&1 || die "repo tool not found in PATH"
   run_cmd mkdir -p "$WORKSPACE"
   if [[ "$DRY_RUN" -eq 1 ]]; then
     printf "[dry-run] (cd %q && repo init -u %q -b %q -m default.xml --no-repo-verify)\n" "$WORKSPACE" "$MANIFEST_URL" "$MANIFEST_BRANCH"
@@ -80,6 +79,7 @@ do_sync() {
     printf "[dry-run] (cd %q && repo forall -c git lfs pull)\n" "$WORKSPACE"
     return 0
   fi
+  command -v repo >/dev/null 2>&1 || die "repo tool not found in PATH"
   (
     cd "$WORKSPACE"
     repo init -u "$MANIFEST_URL" -b "$MANIFEST_BRANCH" -m default.xml --no-repo-verify
@@ -106,13 +106,13 @@ do_build() {
   if [[ "$fast_flag" -eq 1 ]]; then
     extra+=(--fast-rebuild)
   fi
-  log "Building product px30_evb (target_cpu=arm, kernel=linux-6.6.101, jobs=${JOBS})"
+  log "Building product px30_evb (target_cpu=arm, kernel=linux-6.6.101)"
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    printf "[dry-run] (cd %q && ./build.sh --product-name px30_evb --ccache --jobs %q %s)\n" "$WORKSPACE" "$JOBS" "${extra[*]:-}"
+    printf "[dry-run] (cd %q && ./build.sh --product-name px30_evb --ccache %s)\n" "$WORKSPACE" "${extra[*]:-}"
     return 0
   fi
   [[ -x "$WORKSPACE/build.sh" ]] || die "Missing $WORKSPACE/build.sh"
-  (cd "$WORKSPACE" && ./build.sh --product-name px30_evb --ccache --jobs "$JOBS" "${extra[@]}")
+  (cd "$WORKSPACE" && ./build.sh --product-name px30_evb --ccache "${extra[@]}")
 }
 
 resolve_rockdev_tool() {
