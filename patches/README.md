@@ -1,4 +1,4 @@
-# PX30 source patches for v6.1.1-lts-r2
+# PX30 source patches for v6.1.1-lts-r3
 
 [cdryzun](https://github.com/cdryzun) · 2026-12-27 · [px30-ohos61-manifest](https://github.com/cdryzun/px30-ohos61-manifest)
 
@@ -7,6 +7,8 @@
 ## 0. Scope
 
 The pinned projects already contain these changes. Use the diffs on clean upstream checkouts only. The two new repositories and the SoC packaging exclusion are documented in [the revision table](../PROVENANCE.md#1-revisions).
+
+Patch 07 enables the Ethernet PHY and camera drivers. The three kernel patches for the MAC clock, OV5695 and RKISP1 live in `device/board/rockchip/px30_evb/kernel/patches/`. The board build applies them after the Rockchip kernel patch. Use a new workspace so an existing `.px30_patched` marker cannot skip this step.
 
 ## 1. Bases
 

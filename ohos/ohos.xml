@@ -202,7 +202,7 @@
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system,ohos:chipset" name="hiviewdfx_hiview" path="base/hiviewdfx/hiview" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system" name="interface_sdk-js" path="interface/sdk-js" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system" name="interface_sdk_c" path="interface/sdk_c" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
-  <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="px30-ohos61-kernel_linux_config" path="kernel/linux/config" remote="github" revision="1844c01fa11bac66c59d99302f655bb8fd4283f8" />
+  <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="px30-ohos61-kernel_linux_config" path="kernel/linux/config" remote="github" revision="4eb13f813177a617d02831b2a9e63b7a4ce89933" />
   <project groups="default,ohos:small,ohos:standard,ohos:chipset,ohos:system" name="kernel_linux_patches" path="kernel/linux/patches" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="kernel_linux_build" path="kernel/linux/build" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system,ohos:chipset" clone-depth="1" name="kernel_linux_5.10" path="kernel/linux/linux-5.10" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />

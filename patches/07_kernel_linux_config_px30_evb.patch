@@ -1,9 +1,9 @@
 diff --git a/linux-6.6/px30_evb/arch/arm64_defconfig b/linux-6.6/px30_evb/arch/arm64_defconfig
 new file mode 100644
-index 0000000..d621419
+index 0000000..c27a6e2
 --- /dev/null
 +++ b/linux-6.6/px30_evb/arch/arm64_defconfig
-@@ -0,0 +1,6202 @@
+@@ -0,0 +1,6207 @@
 +#
 +# Automatically generated file; DO NOT EDIT.
 +# Linux/arm64 6.6.22 Kernel Configuration
@@ -6206,3 +6206,8 @@ index 0000000..d621419
 +# CONFIG_DRIVERS_HDF_LCD_ILI9881C is not set
 +# CONFIG_DRIVERS_HDF_AUDIO is not set
 +# CONFIG_DRIVERS_HDF_LIGHT is not set
++CONFIG_REALTEK_PHY=y
++CONFIG_ICPLUS_PHY=y
++CONFIG_VIDEO_ROCKCHIP_ISP1=y
++CONFIG_PHY_ROCKCHIP_INNO_CSIDPHY=y
++CONFIG_VIDEO_DW9714=y

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
-  <!-- v6.1.1-lts-r2 pins the ten PX30 projects in the included manifests. -->
+  <!-- v6.1.1-lts-r3 pins the ten PX30 projects in the included manifests. -->
   <remote fetch="https://gitee.com/openharmony" name="origin" review="https://openharmony.gitee.com/openharmony/"/>
   <remote fetch="https://gitcode.com/openharmony" name="gitcode" review="https://gitcode.com/openharmony/"/>
   <remote fetch="https://github.com/cdryzun" name="github"/>

@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MANIFEST_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 MANIFEST_URL="${MANIFEST_URL:-https://github.com/cdryzun/px30-ohos61-manifest.git}"
-MANIFEST_BRANCH="${MANIFEST_BRANCH:-refs/tags/v6.1.1-lts-r2}"
+MANIFEST_BRANCH="${MANIFEST_BRANCH:-refs/tags/v6.1.1-lts-r3}"
 
 WORKSPACE="${PWD}/px30-ohos61-workspace"
 OUTPUT_DIR=""
@@ -154,7 +154,7 @@ resolve_rockdev_tool() {
 }
 
 do_pack() {
-  log "Packing Android boot.img (v0) and Rockchip standalone PX30-OHOS6.1LTS-panfrost-r2-update.img"
+  log "Packing Android boot.img (v0) and Rockchip standalone PX30-OHOS6.1LTS-panfrost-r3-update.img"
   local img_dir="${WORKSPACE}/out/px30_evb/packages/phone/images"
   local k_dir="${WORKSPACE}/out/kernel/OBJ/linux-6.6"
   local loader_dir="${WORKSPACE}/device/board/rockchip/px30_evb/loader"
@@ -163,7 +163,7 @@ do_pack() {
   if [[ "$DRY_RUN" -eq 1 ]]; then
     printf "[dry-run] python3 %q --kernel %q --ramdisk %q --second %q --output %q\n" "$MANIFEST_DIR/packaging/mkbootimg_px30.py" "$k_dir/arch/arm64/boot/Image" "$img_dir/ramdisk.img" "$k_dir/resource.img" "$pack_dir/Image/boot.img"
     printf "[dry-run] afptool -pack %q %q\n" "$pack_dir" "$OUTPUT_DIR/firmware.img"
-    printf "[dry-run] rkImageMaker -RKPX30 %q %q %q -os_type:androidos\n" "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
+    printf "[dry-run] rkImageMaker -RKPX30 %q %q %q -os_type:androidos\n" "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r3-update.img"
     printf "[dry-run] write %q and %q\n" "$OUTPUT_DIR/SHA256SUMS.txt" "$OUTPUT_DIR/build_provenance.json"
     return 0
   fi
@@ -176,7 +176,7 @@ do_pack() {
     [[ -f "$req" ]] || die "Required build artifact missing: $req"
   done
 
-  for name in pack_stage firmware.img boot_panfrost_r2.img PX30-OHOS6.1LTS-panfrost-r2-update.img SHA256SUMS.txt build_provenance.json; do
+  for name in pack_stage firmware.img boot_panfrost_r3.img PX30-OHOS6.1LTS-panfrost-r3-update.img SHA256SUMS.txt build_provenance.json; do
     [[ ! -e "$OUTPUT_DIR/$name" && ! -L "$OUTPUT_DIR/$name" ]] || die "Choose a new --output-dir to keep $name"
   done
   mkdir -p "$OUTPUT_DIR"
@@ -196,16 +196,16 @@ do_pack() {
   done
 
   "$afptool" -pack "$pack_dir" "$OUTPUT_DIR/firmware.img"
-  "$rkimg" -RKPX30 "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img" -os_type:androidos
+  "$rkimg" -RKPX30 "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r3-update.img" -os_type:androidos
   rm -f "$OUTPUT_DIR/firmware.img"
 
   (
     cd "$OUTPUT_DIR"
-    cp pack_stage/Image/boot.img boot_panfrost_r2.img
-    sha256sum boot_panfrost_r2.img PX30-OHOS6.1LTS-panfrost-r2-update.img > SHA256SUMS.txt
+    cp pack_stage/Image/boot.img boot_panfrost_r3.img
+    sha256sum boot_panfrost_r3.img PX30-OHOS6.1LTS-panfrost-r3-update.img > SHA256SUMS.txt
   )
-  write_provenance "$OUTPUT_DIR/boot_panfrost_r2.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
-  log "Packaging complete: $OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
+  write_provenance "$OUTPUT_DIR/boot_panfrost_r3.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r3-update.img"
+  log "Packaging complete: $OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r3-update.img"
 }
 
 write_provenance() {
@@ -249,8 +249,8 @@ doc = {
     "manifest_commit": git_rev(man_dir),
     "repositories": repos,
     "artifacts": {
-        "boot_panfrost_r2.img": {"bytes": boot_p.stat().st_size, "sha256": sha256_file(boot_p)},
-        "PX30-OHOS6.1LTS-panfrost-r2-update.img": {"bytes": upd_p.stat().st_size, "sha256": sha256_file(upd_p)},
+        "boot_panfrost_r3.img": {"bytes": boot_p.stat().st_size, "sha256": sha256_file(boot_p)},
+        "PX30-OHOS6.1LTS-panfrost-r3-update.img": {"bytes": upd_p.stat().st_size, "sha256": sha256_file(upd_p)},
     },
 }
 out_p.write_text(json.dumps(doc, indent=2) + "\n")
