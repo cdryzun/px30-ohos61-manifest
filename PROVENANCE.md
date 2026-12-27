@@ -16,16 +16,16 @@ All 505 SDK projects were at `OpenHarmony-v6.1.1-LTS`. Of the 30 projects with w
 
 | SDK path | Repository | Upstream commit | Pinned commit |
 | --- | --- | --- | --- |
-| `build` | `px30-ohos61-build` | `d09bc080c463724bbe7b2fcf207b69a6af05f519` | `34ab49330210a313c93b254a159ab2b136b8718c` |
-| `base/startup/init` | `px30-ohos61-base_startup_init` | `a30a0156a0412e7d2d57e24ed6cb0a92c7232e43` | `9059164a61e593a9ffb38bcda50054a01ea365a6` |
+| `build` | `px30-ohos61-build` | `d09bc080c463724bbe7b2fcf207b69a6af05f519` | `bc086bcb11f0a81d034166fd2939ba09287c0ac4` |
+| `base/startup/init` | `px30-ohos61-base_startup_init` | `a30a0156a0412e7d2d57e24ed6cb0a92c7232e43` | `46d51c58b95ad006f7027e25ddebf5f8ad7a93c7` |
 | `device/soc/rockchip` | `px30-ohos61-device_soc_rockchip` | `8131a114efad237b228d89f8acea729eec8344c6` | `f98d59ee89ba6652e399049f788fac1bb6336452` |
-| `foundation/communication/wifi` | `px30-ohos61-foundation_communication_wifi` | `04047cae0024016ed53c550ce2ca7d016230f15f` | `bb28badf226641ce0005bd3ba779d0f9f16b9c65` |
-| `foundation/graphic/graphic_2d` | `px30-ohos61-graphic_2d` | `bffb66fba79192e0b41973778519f90088ac8c4a` | `3457cf657875eeeb7899ace5dc191a515476d04e` |
-| `third_party/libjpeg-turbo` | `px30-ohos61-third_party_libjpeg_turbo` | `5b3734acd569a140d1876dadfa56862453cbdd62` | `d2b854520033ecea625a9aa4c4179769105d2d06` |
-| `kernel/linux/config` | `px30-ohos61-kernel_linux_config` | `b3b90d695566917e19834ff47766d1de6c01c6b4` | `4eb13f813177a617d02831b2a9e63b7a4ce89933` |
+| `foundation/communication/wifi` | `px30-ohos61-foundation_communication_wifi` | `04047cae0024016ed53c550ce2ca7d016230f15f` | `73544a638374bf68a32022801dd165f4c1e1e410` |
+| `foundation/graphic/graphic_2d` | `px30-ohos61-graphic_2d` | `bffb66fba79192e0b41973778519f90088ac8c4a` | `a4517a0e02d9c6a0cfee92c636ac415a106d6bb8` |
+| `third_party/libjpeg-turbo` | `px30-ohos61-third_party_libjpeg_turbo` | `5b3734acd569a140d1876dadfa56862453cbdd62` | `dbe5708068559db1c7ab380c0bd642ee68ffdd4b` |
+| `kernel/linux/config` | `px30-ohos61-kernel_linux_config` | `b3b90d695566917e19834ff47766d1de6c01c6b4` | `abb6da0da5f8d209e348f040ce5c4ce10672b818` |
 | `device/board/rockchip` | `px30-ohos61-device_board_rockchip` | New repository | `ae2a9e5adb5c30f7f8a80f5d19f9ddc6dfb996c3` |
 | `vendor/rockchip` | `px30-ohos61-vendor_rockchip` | New repository | `60e5c881f5196df92f233141ba0482386ab4c90b` |
-| `third_party/mesa3d` | `px30-ohos61-third_party_mesa3d` | `387f7d7f95771b50de9ee8d3b3014063c4f30962` | `843c4f1d105f5a5eed5ad854e82473291ba3e408` |
+| `third_party/mesa3d` | `px30-ohos61-third_party_mesa3d` | `387f7d7f95771b50de9ee8d3b3014063c4f30962` | `74b6465e5e3d882796dd9a24f6c7602f797ff4aa` |
 
 The SoC snapshot omits `rk3588/hardware/gpu/lib/libmali-g610-ohos.so` (151198204 bytes). Patch 03 changes only the display source. The init JSON preserves upstream formatting and the boot animation source preserves upstream line endings. The pins exclude host executable-bit changes on `hvigorw`, generated lock files, caches, LFS materialization and third-party patches applied by the standard build.
 
