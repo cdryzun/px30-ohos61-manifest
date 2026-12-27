@@ -1,0 +1,15 @@
+diff --git a/services/sandbox/chipset-sandbox.json b/services/sandbox/chipset-sandbox.json
+index d714534..d67d901 100644
+--- a/services/sandbox/chipset-sandbox.json
++++ b/services/sandbox/chipset-sandbox.json
+@@ -48,6 +48,10 @@
+             "src-path" : "/chip_prod",
+             "sandbox-path" : "/chip_prod",
+             "sandbox-flags" : [ "bind", "rec", "private" ]
++        }, {
++            "src-path" : "/system/etc/audio",
++            "sandbox-path" : "/system/etc/audio",
++            "sandbox-flags" : [ "bind", "rec", "private" ]
+         }
+     ],
+     "mount-bind-files" : [{

@@ -1,0 +1,14 @@
+# NAME		Relative path
+package-file	package-file
+bootloader	Image/MiniLoaderAll.bin
+parameter	Image/parameter.txt
+trust		Image/trust.img
+uboot		Image/uboot.img
+misc		Image/misc.img
+boot		Image/boot.img
+updater		Image/updater.img
+sys-prod	Image/sys_prod.img
+chip-prod	Image/chip_prod.img
+system		Image/system.img
+vendor		Image/vendor.img
+userdata	Image/userdata.img

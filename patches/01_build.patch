@@ -1,0 +1,127 @@
+diff --git a/compile_standard_whitelist.json b/compile_standard_whitelist.json
+index 008ad01..037a69e 100644
+--- a/compile_standard_whitelist.json
++++ b/compile_standard_whitelist.json
+@@ -6,7 +6,9 @@
+         "device/qemu/arm_virt/linux/ohos.build",
+         "third_party/flutter/glfw/bundle.json",
+         "vendor/hihope/rk3568/ohos.build",
+-        "vendor/hihope/ipcamera/ohos.build"
++        "vendor/hihope/ipcamera/ohos.build",
++        "device/board/rockchip/px30_evb/ohos.build",
++        "vendor/rockchip/px30_evb/ohos.build"
+     ],
+     "subsystem_components": [],
+     "gn_part_or_subsystem_error": [
+@@ -36,7 +38,15 @@
+         "//device/soc/rockchip/rk3568/hardware/omx_il/libOMXPlugin:libOMX_Pluginhw",
+         "//ide/tools/previewer:lite_previewer",
+         "//vendor/hihope/rk3568/bluetooth:libbt_vendor",
+-        "//vendor/hihope/ipcamera/bluetooth:libbt_vendor"
++        "//vendor/hihope/ipcamera/bluetooth:libbt_vendor",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/device_manager:camera_device_manager",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/driver_adapter:camera_v4l2_adapter",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/metadata_manager:camera_metadata_manager",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_ipp_algo_example",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_pipeline_core",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2:camera_host_vdi_impl_1.0",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2:camera_pipeline_config",
++        "//vendor/rockchip/px30_evb/bluetooth:libbt_vendor"
+     ],
+     "deps_added_external_part_module": [
+         "//arkcompiler/toolchain/inspector:ark_debugger_static",
+@@ -57,7 +67,7 @@
+         "//base/security/device_security_level/baselib/msglib:messenger_static",
+         "//base/security/device_security_level/baselib/utils:utils_static",
+         "//base/security/device_security_level/interfaces/inner_api:dslm_sdk",
+-	"//base/security/device_security_level/interfaces/inner_api:dslm_sdk_small",
++        "//base/security/device_security_level/interfaces/inner_api:dslm_sdk_small",
+         "//base/security/device_security_level/oem_property/ohos/lite:dslm_ohos_cred_obj",
+         "//base/security/device_security_level/services/common:service_common_obj",
+         "//base/security/device_security_level/services/dslm:service_dslm_obj",
+@@ -311,7 +321,9 @@
+         "//third_party/flutter/build/skia:skia_shared",
+         "//third_party/vk-gl-cts/framework/platform/ohos/rosen_context:rosen_context",
+         "//third_party/vk-gl-cts/framework/platform:libdeqp_ohos_platform",
+-        "//ide/tools/previewer:lite_previewer"
++        "//ide/tools/previewer:lite_previewer",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_pipeline_core",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2:camera_host_vdi_impl_1.0"
+     ],
+     "external_deps_added_self_part_module": [
+         "//build/rust/tests/test_bin_crate:test_bin_crate",
+@@ -467,7 +479,14 @@
+         "//foundation/multimedia/audio_framework/services/audio_service:audio_service_static",
+         "//foundation/multimedia/av_session/services/session:avsession_cast_item_static",
+         "//foundation/multimedia/av_session/services/session:avsession_item_static",
+-        "//foundation/multimedia/av_session/services/session:avsession_service_static"
++        "//foundation/multimedia/av_session/services/session:avsession_service_static",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/device_manager:camera_device_manager",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/driver_adapter:camera_v4l2_adapter",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/metadata_manager:camera_metadata_manager",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_ipp_algo_example",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_pipeline_core",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2:camera_host_vdi_impl_1.0",
++        "//vendor/rockchip/px30_evb/bluetooth:libbt_vendor"
+     ],
+     "third_deps_bundle_not_add": [
+         "//arkcompiler/toolchain/tooling:libark_ecma_debugger_test",
+@@ -719,6 +738,7 @@
+         "//third_party/glslang:glslang_validator",
+         "//third_party/glslang:spirv-remap",
+         "//third_party/vk-gl-cts/modules/glshared:libdeqp-gl-shared",
+-        "//third_party/rust/crates/rust-openssl/openssl-sys:lib"
++        "//third_party/rust/crates/rust-openssl/openssl-sys:lib",
++        "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/pipeline_core:camera_pipeline_core"
+     ]
+ }
+diff --git a/component_compilation_whitelist.json b/component_compilation_whitelist.json
+index 0aa1546..ec41383 100644
+--- a/component_compilation_whitelist.json
++++ b/component_compilation_whitelist.json
+@@ -166,7 +166,7 @@
+             "//third_party/icu/icu4c/source/i18n/",
+             "//third_party/icu/icu4c/source/"
+         ],
+-		"//arkcompiler/runtime_core/static_core/libllvmbackend:bitcode": [
++        "//arkcompiler/runtime_core/static_core/libllvmbackend:bitcode": [
+             "//base/hiviewdfx/hilog/interfaces/native/innerkits/include/"
+         ],
+         "//arkcompiler/ets_frontend/merge_abc:assembly_proto_static": [
+@@ -8089,13 +8089,15 @@
+             "//base/telephony/core_service/telephony_core_service.gni"
+         ],
+         "//build/config/": [
+-            "//device/board/hihope/rk3568/config.gni"
++            "//device/board/hihope/rk3568/config.gni",
++            "//device/board/rockchip/px30_evb/config.gni"
+         ],
+         "//build/config/ohos/": [
+             "//third_party/musl/musl_config.gni"
+         ],
+         "//build/config/sanitizers/": [
+-            "//vendor/hihope/rk3568/security_config/sanitizer_check_list.gni"
++            "//vendor/hihope/rk3568/security_config/sanitizer_check_list.gni",
++            "//vendor/rockchip/px30_evb/security_config/sanitizer_check_list.gni"
+         ],
+         "//device/board/hihope/rk3568/": [
+             "//device/soc/rockchip/rk3568/soc.gni"
+@@ -8136,4 +8138,4 @@
+             "//drivers/hdf_core/adapter/uhdf2/hcs/hcs.gni"
+         ]
+     }
+-}
+\ No newline at end of file
++}
+diff --git a/core/gn/ohos_exec_script_allowlist.gni b/core/gn/ohos_exec_script_allowlist.gni
+index 37226d2..d164baf 100644
+--- a/core/gn/ohos_exec_script_allowlist.gni
++++ b/core/gn/ohos_exec_script_allowlist.gni
+@@ -63,6 +63,7 @@ ohos_exec_script_config = {
+     "//device/board/bearpi/bearpi_hm_micro/liteos_a/BUILD.gn",
+     "//device/board/hihope/dayu210/camera/vdi_impl/v4l2/BUILD.gn",
+     "//device/board/hihope/rk3568/camera/vdi_impl/v4l2/BUILD.gn",
++    "//device/board/rockchip/px30_evb/camera/vdi_impl/v4l2/BUILD.gn",
+     "//device/board/hisilicon/hispark_aries/liteos_a/BUILD.gn",
+     "//device/board/hisilicon/hispark_taurus/camera/BUILD.gn",
+     "//device/board/hisilicon/hispark_taurus/liteos_a/BUILD.gn",

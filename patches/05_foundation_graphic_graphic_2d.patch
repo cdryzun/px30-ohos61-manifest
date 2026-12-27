@@ -1,0 +1,298 @@
+diff --git a/frameworks/bootanimation/src/boot_animation_operation.cpp b/frameworks/bootanimation/src/boot_animation_operation.cpp
+index ed481c3..2cd404d 100644
+--- a/frameworks/bootanimation/src/boot_animation_operation.cpp
++++ b/frameworks/bootanimation/src/boot_animation_operation.cpp
+@@ -213,6 +213,10 @@ bool BootAnimationOperation::InitRsSurface()
+         return initState;
+     }
+ 
++    if (Rosen::RSSystemProperties::IsCpuRenderEnabled()) {
++        LOGI("InitRsSurface: CPU raster mode enabled, skip GPU context init");
++        return true;
++    }
+ #if defined(ACE_ENABLE_GL) || defined(ACE_ENABLE_VK)
+     auto gpuApiType = Rosen::RSSystemProperties::GetGpuApiType();
+     LOGI("Init render context start: gpuApiType=%{public}d", gpuApiType);
+diff --git a/rosen/modules/render_service/core/memory/rs_memory_manager.cpp b/rosen/modules/render_service/core/memory/rs_memory_manager.cpp
+index e97b1b7..7c2122a 100644
+--- a/rosen/modules/render_service/core/memory/rs_memory_manager.cpp
++++ b/rosen/modules/render_service/core/memory/rs_memory_manager.cpp
+@@ -220,8 +220,11 @@ void MemoryManager::DumpMem(std::unordered_set<std::u16string>& argSets, std::st
+     if (pid != 0) {
+         RSUniRenderThread::Instance().PostSyncTask([&log, pid] {
+             RS_TRACE_NAME_FMT("Dumping memory of pid[%d]", pid);
+-            DumpPidMemory(log, pid,
+-                RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
++            auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
++            auto renderCtx = renderEngine ? renderEngine->GetRenderContext() : nullptr;
++            if (renderCtx) {
++                DumpPidMemory(log, pid, renderCtx->GetDrGPUContext());
++            }
+         });
+     } else {
+         DumpMemoryUsage(log, type, isLite);
+@@ -1199,8 +1202,9 @@ void MemoryManager::DumpExitPidMem(std::string& log, int pid)
+ 
+     size_t allGpuSize = 0;
+     RSUniRenderThread::Instance().PostSyncTask([&allGpuSize, pid] {
+-        MemoryGraphic mem = CountPidMemory(pid,
+-            RSUniRenderThread::Instance().GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
++        auto renderEngine = RSUniRenderThread::Instance().GetRenderEngine();
++        auto renderCtx = renderEngine ? renderEngine->GetRenderContext() : nullptr;
++        MemoryGraphic mem = renderCtx ? CountPidMemory(pid, renderCtx->GetDrGPUContext()) : MemoryGraphic();
+         allGpuSize += static_cast<size_t>(mem.GetGpuMemorySize());
+     });
+     dfxlog.AppendFormat("allGpuSize: %zu \n", allGpuSize);
+diff --git a/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp b/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp
+index b1b8383..ac5b9e4 100644
+--- a/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp
++++ b/rosen/modules/render_service/core/pipeline/main_thread/rs_main_thread.cpp
+@@ -687,10 +687,10 @@ void RSMainThread::Init(const std::shared_ptr<AppExecFwk::EventRunner>& runner,
+     });
+ #ifdef RS_ENABLE_GL
+     /* move to render thread ? */
+-    if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
++    if (!RSSystemProperties::IsCpuRenderEnabled() && RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+         int cacheLimitsTimes = 3;
+-        auto gpuContext = isUniRender_? GetRenderEngine()->GetRenderContext()->GetDrGPUContext() :
+-            renderEngine_->GetRenderContext()->GetDrGPUContext();
++        auto renderCtx = isUniRender_ ? GetRenderEngine()->GetRenderContext() : renderEngine_->GetRenderContext();
++        auto gpuContext = renderCtx ? renderCtx->GetDrGPUContext() : nullptr;
+         if (gpuContext == nullptr) {
+             RS_LOGE("Init gpuContext is nullptr!");
+             return;
+@@ -774,7 +774,9 @@ void RSMainThread::Init(const std::shared_ptr<AppExecFwk::EventRunner>& runner,
+     RSColorTemperature::Get().RegisterRefresh(std::move(refreshFunc));
+ #ifdef RS_ENABLE_GPU
+     MemoryManager::InitMemoryLimit();
+-    MemoryManager::SetGpuMemoryLimit(GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
++    if (!RSSystemProperties::IsCpuRenderEnabled() && GetRenderEngine() && GetRenderEngine()->GetRenderContext()) {
++        MemoryManager::SetGpuMemoryLimit(GetRenderEngine()->GetRenderContext()->GetDrGPUContext());
++    }
+ #endif
+     RSSystemProperties::WatchSystemProperty(ENABLE_DEBUG_FMT_TRACE, OnFmtTraceSwitchCallback, nullptr);
+     RSRenderNodeGC::Instance().SetImageReleaseFunc([this]() {
+@@ -845,8 +847,11 @@ void RSMainThread::NotifyUnmarshalTask(int64_t uiTimestamp)
+ void RSMainThread::UpdateGpuContextCacheSize()
+ {
+ #ifdef RS_ENABLE_GPU
+-    auto gpuContext = isUniRender_? GetRenderEngine()->GetRenderContext()->GetDrGPUContext() :
+-        renderEngine_->GetRenderContext()->GetDrGPUContext();
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return;
++    }
++    auto renderCtx = isUniRender_ ? GetRenderEngine()->GetRenderContext() : renderEngine_->GetRenderContext();
++    auto gpuContext = renderCtx ? renderCtx->GetDrGPUContext() : nullptr;
+     if (gpuContext == nullptr) {
+         RS_LOGE("UpdateGpuContextCacheSize gpuContext is nullptr!");
+         return;
+@@ -1937,7 +1942,9 @@ void RSMainThread::ClearMemoryCache(ClearMemoryMoment moment, bool deeply, pid_t
+     this->exitedPidSet_.emplace(pid);
+     auto task =
+         [this, moment, deeply, isDeeplyRelGpuResEnable]() {
+-            auto grContext = GetRenderEngine()->GetRenderContext()->GetDrGPUContext();
++            auto renderEngine = GetRenderEngine();
++            auto renderCtx = renderEngine ? renderEngine->GetRenderContext() : nullptr;
++            auto grContext = renderCtx ? renderCtx->GetDrGPUContext() : nullptr;
+             if (!grContext) {
+                 return;
+             }
+@@ -4065,6 +4072,9 @@ bool RSMainThread::IsResidentProcess(pid_t pid) const
+ void RSMainThread::CountMem(int pid, MemoryGraphic& mem)
+ {
+ #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return;
++    }
+     RSUniRenderThread::Instance().PostSyncTask([&mem, pid] {
+         RS_TRACE_NAME_FMT("Counting memory of pid[%d]", pid);
+         mem = MemoryManager::CountPidMemory(pid,
+@@ -4076,6 +4086,9 @@ void RSMainThread::CountMem(int pid, MemoryGraphic& mem)
+ void RSMainThread::CountMem(std::vector<MemoryGraphic>& mems)
+ {
+ #if defined(RS_ENABLE_GL) || defined(RS_ENABLE_VK)
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return;
++    }
+     if (!context_) {
+         RS_LOGE("CountMem Context is nullptr");
+         return;
+diff --git a/rosen/modules/render_service/core/pipeline/render_thread/rs_base_render_engine.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_base_render_engine.cpp
+index 9bdbc12..3617836 100644
+--- a/rosen/modules/render_service/core/pipeline/render_thread/rs_base_render_engine.cpp
++++ b/rosen/modules/render_service/core/pipeline/render_thread/rs_base_render_engine.cpp
+@@ -123,6 +123,7 @@ RSBaseRenderEngine::~RSBaseRenderEngine() noexcept
+ void RSBaseRenderEngine::Init()
+ {
+ #if (defined RS_ENABLE_GL) || (defined RS_ENABLE_VK)
++    if (!RSSystemProperties::IsCpuRenderEnabled()) {
+     renderContext_ = RenderContext::Create();
+     renderContext_->Init();
+     if (RSUniRenderJudgement::IsUniRender()) {
+@@ -151,9 +152,12 @@ void RSBaseRenderEngine::Init()
+ #else
+     renderContext_->SetUpGpuContext();
+ #endif
++    }
+ #endif // RS_ENABLE_GL || RS_ENABLE_VK
+ #if (defined(RS_ENABLE_EGLIMAGE) && defined(RS_ENABLE_GPU)) || defined(RS_ENABLE_VK)
+-    imageManager_ = RSImageManager::Create(renderContext_);
++    if (!RSSystemProperties::IsCpuRenderEnabled()) {
++        imageManager_ = RSImageManager::Create(renderContext_);
++    }
+ #endif // RS_ENABLE_EGLIMAGE
+ #ifdef USE_VIDEO_PROCESSING_ENGINE
+     colorSpaceConverterDisplay_ = Media::VideoProcessingEngine::ColorSpaceConverterDisplay::Create();
+@@ -173,6 +177,9 @@ void RSBaseRenderEngine::ResetCurrentContext()
+ 
+ bool RSBaseRenderEngine::NeedForceCPU(const std::vector<RSLayerPtr>& layers)
+ {
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return true;
++    }
+     bool forceCPU = false;
+     for (const auto& layer: layers) {
+         if (layer == nullptr) {
+@@ -274,7 +281,7 @@ std::unique_ptr<RSRenderFrame> RSBaseRenderEngine::RequestFrame(const sptr<Surfa
+     std::shared_ptr<RSSurfaceOhos> rsSurface = nullptr;
+ #if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
+     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+-        if (forceCPU) {
++        if (forceCPU || RSSystemProperties::IsCpuRenderEnabled()) {
+             rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
+         } else {
+             rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
+@@ -306,7 +313,7 @@ std::shared_ptr<RSSurfaceOhos> RSBaseRenderEngine::MakeRSSurface(const sptr<Surf
+     std::shared_ptr<RSSurfaceOhos> rsSurface = nullptr;
+ #if (defined RS_ENABLE_GL) && (defined RS_ENABLE_EGLIMAGE)
+     if (RSSystemProperties::GetGpuApiType() == GpuApiType::OPENGL) {
+-        if (forceCPU) {
++        if (forceCPU || RSSystemProperties::IsCpuRenderEnabled()) {
+             rsSurface = std::make_shared<RSSurfaceOhosRaster>(targetSurface);
+         } else {
+             rsSurface = std::make_shared<RSSurfaceOhosGl>(targetSurface);
+diff --git a/rosen/modules/render_service/core/pipeline/render_thread/rs_divided_render_util.cpp b/rosen/modules/render_service/core/pipeline/render_thread/rs_divided_render_util.cpp
+index 9b000f3..9f7538e 100644
+--- a/rosen/modules/render_service/core/pipeline/render_thread/rs_divided_render_util.cpp
++++ b/rosen/modules/render_service/core/pipeline/render_thread/rs_divided_render_util.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include "common/rs_obj_abs_geometry.h"
+ #include "platform/common/rs_log.h"
++#include "platform/common/rs_system_properties.h"
+ #include "property/rs_properties_painter.h"
+ #include "render/rs_drawing_filter.h"
+ #include "render/rs_skia_filter.h"
+@@ -29,7 +30,7 @@ BufferDrawParam RSDividedRenderUtil::CreateBufferDrawParam(
+ {
+     BufferDrawParam params;
+ #ifdef RS_ENABLE_EGLIMAGE
+-    params.useCPU = forceCPU;
++    params.useCPU = forceCPU || RSSystemProperties::IsCpuRenderEnabled();
+ #else // RS_ENABLE_EGLIMAGE
+     (void)(forceCPU); // unused param.
+     params.useCPU = true;
+diff --git a/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h b/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
+index dfe385f..13cfd0f 100644
+--- a/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
++++ b/rosen/modules/render_service_base/include/platform/common/rs_system_properties.h
+@@ -333,6 +333,7 @@ public:
+ 
+     static bool GetTransactionTerminateEnabled();
+     static bool GetTextBlobAsPixelMap();
++    static bool IsCpuRenderEnabled();
+     static inline GpuApiType GetGpuApiType()
+     {
+         return RSSystemProperties::systemGpuApiType_;
+diff --git a/rosen/modules/render_service_base/src/platform/darwin/rs_system_properties.cpp b/rosen/modules/render_service_base/src/platform/darwin/rs_system_properties.cpp
+index d9bf5d8..ed06abc 100644
+--- a/rosen/modules/render_service_base/src/platform/darwin/rs_system_properties.cpp
++++ b/rosen/modules/render_service_base/src/platform/darwin/rs_system_properties.cpp
+@@ -864,5 +864,11 @@ bool RSSystemProperties::GetTransactionDataTraceEnabled()
+ {
+     return false;
+ }
++
++bool RSSystemProperties::IsCpuRenderEnabled()
++{
++    return false;
++}
++
+ } // namespace Rosen
+ } // namespace OHOS
+diff --git a/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp
+index e2d0a5e..a1de70a 100644
+--- a/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp
++++ b/rosen/modules/render_service_base/src/platform/ohos/rs_render_service_client.cpp
+@@ -175,6 +175,9 @@ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateNodeAndSurface(const RSS
+ 
+ std::shared_ptr<RSSurface> RSRenderServiceClient::CreateRSSurface(const sptr<Surface> &surface)
+ {
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return std::make_shared<RSSurfaceOhosRaster>(surface);
++    }
+ #if defined (RS_ENABLE_VK)
+     if (RSSystemProperties::IsUseVulkan()) {
+         return std::make_shared<RSSurfaceOhosVulkan>(surface); // GPU render
+diff --git a/rosen/modules/render_service_base/src/platform/ohos/rs_surface_ohos_converter.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_surface_ohos_converter.cpp
+index 592107a..4449152 100644
+--- a/rosen/modules/render_service_base/src/platform/ohos/rs_surface_ohos_converter.cpp
++++ b/rosen/modules/render_service_base/src/platform/ohos/rs_surface_ohos_converter.cpp
+@@ -32,6 +32,10 @@ sptr<Surface> RSSurfaceConverter::ConvertToOhosSurface(std::shared_ptr<RSSurface
+         ROSEN_LOGE("nullptr input");
+         return nullptr;
+     }
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosRaster>(surface);
++        return derivedPtr->GetSurface();
++    }
+ #if defined(RS_ENABLE_VK)
+     if (RSSystemProperties::IsUseVulkan()) {
+         auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosVulkan>(surface); // gpu render
+diff --git a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
+index d2b84bc..68cb96b 100755
+--- a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
++++ b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
+@@ -1820,5 +1820,12 @@ bool RSSystemProperties::GetReleaseImageOneByOneFlag()
+     const char *enable = CachedParameterGetChanged(g_Handle, &changed);
+     return ConvertToInt(enable, 1) != 0;
+ }
++
++bool RSSystemProperties::IsCpuRenderEnabled()
++{
++    static bool enabled = system::GetBoolParameter("const.product.cpu_render", false);
++    return enabled;
++}
++
+ } // namespace Rosen
+ } // namespace OHOS
+diff --git a/rosen/modules/render_service_base/src/platform/windows/rs_system_properties.cpp b/rosen/modules/render_service_base/src/platform/windows/rs_system_properties.cpp
+index 389fbc7..a20574c 100644
+--- a/rosen/modules/render_service_base/src/platform/windows/rs_system_properties.cpp
++++ b/rosen/modules/render_service_base/src/platform/windows/rs_system_properties.cpp
+@@ -858,5 +858,11 @@ bool RSSystemProperties::GetReleaseImageOneByOneFlag()
+ {
+     return false;
+ }
++
++bool RSSystemProperties::IsCpuRenderEnabled()
++{
++    return false;
++}
++
+ } // namespace Rosen
+ } // namespace OHOS
+diff --git a/rosen/modules/render_service_client/core/pipeline/rs_render_thread.cpp b/rosen/modules/render_service_client/core/pipeline/rs_render_thread.cpp
+index 393f9af..773d16f 100644
+--- a/rosen/modules/render_service_client/core/pipeline/rs_render_thread.cpp
++++ b/rosen/modules/render_service_client/core/pipeline/rs_render_thread.cpp
+@@ -322,6 +322,9 @@ int32_t RSRenderThread::GetTid()
+ void RSRenderThread::CreateAndInitRenderContextIfNeed()
+ {
+ #if (defined(RS_ENABLE_GL) || defined (RS_ENABLE_VK)) && !defined(ROSEN_PREVIEW)
++    if (RSSystemProperties::IsCpuRenderEnabled()) {
++        return;
++    }
+     if (renderContext_ == nullptr) {
+         renderContext_ = RenderContext::Create();
+         ROSEN_LOGD("Create RenderContext");

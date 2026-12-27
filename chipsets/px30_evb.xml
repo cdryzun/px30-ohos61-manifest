@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project name="px30-ohos61-device_board_rockchip" path="device/board/rockchip" remote="github" revision="063d55ec353667260b0a2ab8e31b57650db88a13" groups="default,ohos:standard,ohos:chipset"/>
+  <project name="px30-ohos61-vendor_rockchip" path="vendor/rockchip" remote="github" revision="770b3ce1db29f665d45c9b477177e60c5cdcd999" groups="default,ohos:standard,ohos:chipset"/>
+</manifest>
