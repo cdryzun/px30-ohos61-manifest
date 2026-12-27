@@ -1,0 +1,1792 @@
+diff --git a/BUILD.gn b/BUILD.gn
+index 1602716..da1883f 100644
+--- a/BUILD.gn
++++ b/BUILD.gn
+@@ -14,104 +14,116 @@
+ import("//build/ohos.gni")
+ import("dependency_inputs.gni")
+ 
+-SUBSYSTEM_NAME="thirdparty"
+-PART_NAME="mesa3d"
++declare_args() {
++  mesa3d_feature_panfrost_arm32 = false
++}
++
++if (mesa3d_feature_panfrost_arm32) {
++  assert(target_cpu == "arm", "Panfrost requires the ARM32 product toolchain")
++  # Keep the component label exported through bundle.json.
++  group("zink_opengl") {
++    deps = [ "//third_party/mesa3d/ohos:mesa3d_all_libs" ]
++  }
++} else {
++  SUBSYSTEM_NAME="thirdparty"
++  PART_NAME="mesa3d"
+ 
+-action("mesa3d_action_build") {
+-  print("mesa3d_action_build")
+-  script = "//third_party/mesa3d/ohos/build_ohos64.py"
+-  inputs = deps_inputs
+-  outputs = [
+-    "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so",
+-    "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so",
+-  ]
+-  ohos_root_path = rebase_path("//")
+-  product_name = rebase_path("${root_build_dir}", "//out")
+-  mesa3d_source_path = rebase_path("//third_party/mesa3d", root_build_dir)
++  action("mesa3d_action_build") {
++    print("mesa3d_action_build")
++    script = "//third_party/mesa3d/ohos/build_ohos64.py"
++    inputs = deps_inputs
++    outputs = [
++      "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so",
++      "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so",
++    ]
++    ohos_root_path = rebase_path("//")
++    product_name = rebase_path("${root_build_dir}", "//out")
++    mesa3d_source_path = rebase_path("//third_party/mesa3d", root_build_dir)
+ 
+-  if (is_asan) {
+-    if (use_hwasan) {
+-      asan_option = "hwasan"
++    if (is_asan) {
++      if (use_hwasan) {
++        asan_option = "hwasan"
++      } else {
++        asan_option = "swasan"
++      }
+     } else {
+-      asan_option = "swasan"
++      asan_option = "noasan"
+     }
+-  } else {
+-    asan_option = "noasan"
+-  }
+ 
+-  if (use_clang_coverage) {
+-    coverage_option = "use_clang_coverage"
+-  } else {
+-    coverage_option = "no_coverage"
+-  }
+-  if (mesa3d_feature_upgrade_skia) {
+-    skia_version = "new_skia"
+-  } else {
+-    skia_version = "skia"
+-  }
+-  args = [
+-    "$ohos_root_path",
+-    "$product_name",
+-    "$mesa3d_source_path",
+-    "$asan_option",
+-    "$coverage_option",
+-    "$skia_version"
+-  ]
+-  external_deps = [
+-    "hilog:libhilog",
+-    "hitrace:hitrace_meter",
+-    "init:libbegetutil",
+-    "graphic_surface:surface",
+-    "qos_manager:qos",
+-    "zlib:libz",
+-  ]
+-  if (mesa3d_feature_upgrade_skia) {
+-    external_deps += [ "skia:expatm133", ]
+-  } else {
+-    external_deps += [ "skia:expat", ]
++    if (use_clang_coverage) {
++      coverage_option = "use_clang_coverage"
++    } else {
++      coverage_option = "no_coverage"
++    }
++    if (mesa3d_feature_upgrade_skia) {
++      skia_version = "new_skia"
++    } else {
++      skia_version = "skia"
++    }
++    args = [
++      "$ohos_root_path",
++      "$product_name",
++      "$mesa3d_source_path",
++      "$asan_option",
++      "$coverage_option",
++      "$skia_version"
++    ]
++    external_deps = [
++      "hilog:libhilog",
++      "hitrace:hitrace_meter",
++      "init:libbegetutil",
++      "graphic_surface:surface",
++      "qos_manager:qos",
++      "zlib:libz",
++    ]
++    if (mesa3d_feature_upgrade_skia) {
++      external_deps += [ "skia:expatm133", ]
++    } else {
++      external_deps += [ "skia:expat", ]
++    }
+   }
+-}
+ 
+-ohos_copy("mesa3d_unstripped_copy") {
+-  sources = [
+-    "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so",
+-    "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so",
+-  ]
+-  outputs = [ root_out_dir + "/lib.unstripped/thirdparty/mesa3d/{{source_file_part}}" ]
+-  deps = [ ":mesa3d_action_build" ]
+-}
++  ohos_copy("mesa3d_unstripped_copy") {
++    sources = [
++      "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so",
++      "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so",
++    ]
++    outputs = [ root_out_dir + "/lib.unstripped/thirdparty/mesa3d/{{source_file_part}}" ]
++    deps = [ ":mesa3d_action_build" ]
++  }
+ 
+-ohos_prebuilt_shared_library("mesa3d_libEGL") {
+-  source = "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so"
+-  subsystem_name = "$SUBSYSTEM_NAME"
+-  part_name = "$PART_NAME"
+-  module_install_dir = "lib64"
+-  install_enable = true
+-  enable_strip = true
+-  mini_debug = true
+-  deps = [
+-    ":mesa3d_action_build",
+-    ":mesa3d_unstripped_copy"
+-  ]
+-}
++  ohos_prebuilt_shared_library("mesa3d_libEGL") {
++    source = "${root_build_dir}/thirdparty/mesa3d/lib/libEGL_mesa.so"
++    subsystem_name = "$SUBSYSTEM_NAME"
++    part_name = "$PART_NAME"
++    module_install_dir = "lib64"
++    install_enable = true
++    enable_strip = true
++    mini_debug = true
++    deps = [
++      ":mesa3d_action_build",
++      ":mesa3d_unstripped_copy"
++    ]
++  }
+ 
+-ohos_prebuilt_shared_library("mesa3d_libgallium") {
+-  source = "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so"
+-  subsystem_name = "$SUBSYSTEM_NAME"
+-  part_name = "$PART_NAME"
+-  module_install_dir = "lib64"
+-  install_enable = true
+-  enable_strip = true
+-  mini_debug = true
+-  deps = [
+-    ":mesa3d_action_build",
+-    ":mesa3d_unstripped_copy"
+-  ]
+-}
++  ohos_prebuilt_shared_library("mesa3d_libgallium") {
++    source = "${root_build_dir}/thirdparty/mesa3d/lib/libgallium-25.0.1.so"
++    subsystem_name = "$SUBSYSTEM_NAME"
++    part_name = "$PART_NAME"
++    module_install_dir = "lib64"
++    install_enable = true
++    enable_strip = true
++    mini_debug = true
++    deps = [
++      ":mesa3d_action_build",
++      ":mesa3d_unstripped_copy"
++    ]
++  }
+ 
+-group("zink_opengl") {
+-  deps = [
+-    ":mesa3d_libEGL",
+-    ":mesa3d_libgallium",
+-  ]
++  group("zink_opengl") {
++    deps = [
++      ":mesa3d_libEGL",
++      ":mesa3d_libgallium",
++    ]
++  }
+ }
+diff --git a/bundle.json b/bundle.json
+index a7d3cb4..de04105 100644
+--- a/bundle.json
++++ b/bundle.json
+@@ -16,7 +16,7 @@
+         "name": "mesa3d",
+         "subsystem": "thirdparty",
+         "syscap": [],
+-        "features": [ "mesa3d_feature_upgrade_skia" ],
++        "features": [ "mesa3d_feature_upgrade_skia", "mesa3d_feature_panfrost_arm32" ],
+         "adapted_system_type": [
+             "standard"
+         ],
+@@ -32,6 +32,7 @@
+                 "qos_manager"
+             ],
+             "third_party": [
++                "libdrm",
+                 "zlib"
+             ]
+         },
+diff --git a/meson.build b/meson.build
+index f5acd95..14aa8d9 100644
+--- a/meson.build
++++ b/meson.build
+@@ -425,7 +425,9 @@ with_platform_ohos = _platforms.contains('ohos')
+ 
+ if with_platform_ohos
+   pre_args += '-DVK_USE_PLATFORM_OHOS=1'
+-  system_has_kms_drm = false
++  if not with_gallium_panfrost
++    system_has_kms_drm = false
++  endif
+ endif
+ 
+ with_glx = get_option('glx')
+@@ -489,7 +491,7 @@ with_egl = get_option('egl') \
+ 
+ if with_egl
+   _platforms += 'surfaceless'
+-  if with_gbm and not with_platform_android
++  if with_gbm and not with_platform_android and not with_platform_ohos
+     _platforms += 'drm'
+   endif
+ 
+diff --git a/ohos/BUILD.gn b/ohos/BUILD.gn
+index 79f02ec..bdac542 100755
+--- a/ohos/BUILD.gn
++++ b/ohos/BUILD.gn
+@@ -10,8 +10,6 @@
+ # The above copyright notice and this permission notice shall be included in
+ # all copies or substantial portions of the Software.
+ 
+-import("//build/config/clang/clang.gni")
+-
+ # THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ # IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ # FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+@@ -20,83 +18,72 @@ import("//build/config/clang/clang.gni")
+ # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ # SOFTWARE.
+ import("//build/ohos.gni")
+-mesa3d_libs_dir = "$root_build_dir/packages/phone/mesa3d"
++import("../dependency_inputs.gni")
+ 
+-mesa3d_gallium_symlinks = [ "panfrost_dri.so" ]
++assert(current_os == "ohos" && current_cpu == "arm")
++assert(!is_asan && !use_clang_coverage, "Only the release ARM32 profile is supported")
+ 
++mesa3d_libs_dir = "$root_build_dir/thirdparty/mesa3d-arm/stage/system/lib"
+ mesa3d_all_lib_items = [
++  [ "libEGL_mesa.so", [ "libEGL_impl.so" ] ],
+   [
+-    "libEGL.so.1.0.0",
+-    [
+-      "libEGL.so",
+-      "libEGL.so.1",
+-      "libEGL_impl.so",
+-    ],
+-  ],
+-  [
+-    "libgbm.so.1.0.0",
+-    [
+-      "libgbm.so",
+-      "libgbm.so.1",
+-    ],
+-  ],
+-  [
+-    "libglapi.so.0.0.0",
+-    [
+-      "libglapi.so",
+-      "libglapi.so.0",
+-    ],
+-  ],
+-  [
+-    "libGLESv1_CM.so.1.1.0",
+-    [
+-      "libGLESv1_CM.so",
+-      "libGLESv1_CM.so.1",
+-      "libGLESv1_impl.so",
+-    ],
+-  ],
+-  [
+-    "libGLESv2.so.2.0.0",
+-    [
+-      "libGLESv2.so",
+-      "libGLESv2.so.2",
+-      "libGLESv3.so",
+-      "libGLESv2_impl.so",
+-      "libGLESv3_impl.so",
+-    ],
++    "libGLESv1_CM_mesa.so",
++    [ "libGLESv1_CM_mesa.so.1", "libGLESv1_impl.so" ],
+   ],
+   [
+-    "libgallium_dri.so",
+-    mesa3d_gallium_symlinks,
++    "libGLESv2_mesa.so",
++    [ "libGLESv2_mesa.so.2", "libGLESv2_impl.so", "libGLESv3_impl.so" ],
+   ],
++  [ "libgallium-25.0.1.so", [] ],
+ ]
+ 
+ action("mesa3d_build") {
+   script = "build_mesa3d.py"
+-  deps = [
+-    "//foundation/graphic/graphic_2d:libsurface",
+-    "//third_party/expat:expat",
++  inputs = rebase_path(deps_inputs, ".", "..") + [
++             "../VERSION",
++             "../src/egl/egl.sym",
++             "../src/gallium/targets/dri/dri.sym.in",
++             "pkgconfig_template/libbegetutil.pc",
++             "pkgconfig_template/libdrm.pc",
++             "pkgconfig_template/libhilog.pc",
++             "pkgconfig_template/libhitrace.pc",
++             "pkgconfig_template/libqos.pc",
++             "pkgconfig_template/libsurface.pc",
++             "pkgconfig_template/zlib.pc",
++           ]
++  external_deps = [
++    "hilog:libhilog",
++    "hitrace:hitrace_meter",
++    "init:libbegetutil",
++    "graphic_surface:surface",
++    "qos_manager:qos",
++    "libdrm:libdrm",
++    "zlib:libz",
+   ]
+   outputs = []
+   foreach(item, mesa3d_all_lib_items) {
+-    name = item[0]
+-    outputs += [ "$mesa3d_libs_dir/$name" ]
++    outputs += [ "$mesa3d_libs_dir/" + item[0] ]
+   }
+   args = [ rebase_path(root_build_dir) ]
++  foreach(item, mesa3d_all_lib_items) {
++    args += [ item[0] ]
++  }
+ }
+ 
+ mesa3d_all_lib_deps = []
+-
+ foreach(item, mesa3d_all_lib_items) {
+   name = item[0]
+   ohos_prebuilt_shared_library(name) {
+     source = "$mesa3d_libs_dir/$name"
++    output = name
+     deps = [ ":mesa3d_build" ]
+-    symlink_target_name = item[1]
++    if (item[1] != []) {
++      symlink_target_name = item[1]
++    }
+     install_enable = true
+     install_images = [ system_base_dir ]
+-    subsystem_name = "rockchip_products"
+-    part_name = "rockchip_products"
++    subsystem_name = "thirdparty"
++    part_name = "mesa3d"
+   }
+   mesa3d_all_lib_deps += [ ":$name" ]
+ }
+diff --git a/ohos/build_mesa3d.py b/ohos/build_mesa3d.py
+index 16b466b..c55fc98 100755
+--- a/ohos/build_mesa3d.py
++++ b/ohos/build_mesa3d.py
+@@ -21,70 +21,78 @@
+ # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ # SOFTWARE.
+-import sys
+ import os
+-import os.path
+-import subprocess
+-import multiprocessing
+-import glob
++from pathlib import Path
++import re
+ import shutil
+-from meson_cross_process import prepare_environment
+-
+-# input /path/to/openharmony/out/rk3568
++import subprocess
++import sys
+ 
+-nproc = multiprocessing.cpu_count()
+-out_dir = sys.argv[1]
+-mesa3d_install_dir = os.path.join(out_dir, 'packages', 'phone', 'mesa3d')
+-product = os.path.basename(out_dir)
+-project_dir = os.path.dirname(os.path.dirname(out_dir))
+-project_dir = os.path.abspath(project_dir)
+-mesa3d_dir = os.path.dirname(os.path.dirname(__file__))
+-mesa3d_dir = os.path.abspath(mesa3d_dir)
+-pkgconf_dir = os.path.join(mesa3d_dir, './pkgconfig')
+-os.environ['PKG_CONFIG_PATH'] = pkgconf_dir
++from meson_cross_process import prepare_environment
+ 
+-# workaround: using system python instead of prebuilt python
+-path_old = os.environ['PATH'].split(':')
+-path_filter = lambda p: not p.endswith('/prebuilts/python/linux-x86/3.8.5/bin')
+-path_new = ':'.join(filter(path_filter, path_old))
+-os.environ['PATH'] = path_new
+ 
+-os.chdir(mesa3d_dir)
+-prepare_environment(project_dir, product)
++OPTIONS = (
++    '-Dplatforms=ohos', '-Degl-native-platform=ohos',
++    '-Dgallium-drivers=panfrost', '-Dvulkan-drivers=', '-Dtools=',
++    '-Degl=enabled', '-Degl-lib-suffix=_mesa', '-Dgles-lib-suffix=_mesa',
++    '-Dgles1=enabled', '-Dgles2=enabled', '-Dshared-glapi=enabled',
++    '-Dglvnd=disabled', '-Dglx=disabled', '-Dgbm=disabled',
++    '-Dllvm=disabled', '-Dgallium-opencl=disabled', '-Dgallium-rusticl=false',
++    '-Dgallium-xa=disabled', '-Dgallium-va=disabled', '-Dgallium-vdpau=disabled',
++    '-Dvalgrind=disabled', '-Dlibunwind=disabled', '-Dcpp_rtti=false',
++    '-Dxmlconfig=disabled', '-Dexpat=disabled', '-Dzstd=disabled',
++    '-Dzlib=enabled', '-Dshader-cache=disabled', '-Dunversion-libgallium=false',
++)
+ 
+-meson_cmd = [
+-    'meson',
+-    'setup',
+-    mesa3d_dir,
+-    'build-ohos',
+-    '-Dplatforms=ohos',
+-    '-Degl-native-platform=ohos',
+-    '-Ddri-drivers=',
+-    '-Dgallium-drivers=panfrost',
+-    '-Dvulkan-drivers=',
+-    '-Dgbm=enabled',
+-    '-Degl=enabled',
+-    '-Dcpp_rtti=false',
+-    '-Dglx=disabled',
+-    '-Dtools=panfrost',
+-    '-Ddri-search-path=/system/lib',
+-    '--cross-file=cross_file',
+-    F'--prefix={mesa3d_dir}/build-ohos/install',
+-]
+ 
+-subprocess.run(meson_cmd, check=True)
+-subprocess.run(F'ninja -C build-ohos -j{nproc}', shell=True, check=True)
+-subprocess.run(F'ninja -C build-ohos install', shell=True, check=True)
++def build(out: Path, source: Path) -> None:
++    project = out.parent.parent
++    if out.parent.name != 'out' or not out.is_dir():
++        raise ValueError(f'Expected an existing OHOS out/<product> directory: {out}')
++    if (source / 'VERSION').read_text().strip() != '25.0.1':
++        raise ValueError('Review the Gallium filename before upgrading Mesa')
++    work = out / 'thirdparty' / 'mesa3d-arm'
++    work.mkdir(parents=True, exist_ok=True)
++    prepare_environment(project, out.name, work)
++    env = {k: v for k, v in os.environ.items()
++           if not k.startswith('PKG_CONFIG') and k not in ('DESTDIR', 'CFLAGS', 'CXXFLAGS', 'LDFLAGS', 'CPPFLAGS')}
++    if 'PATH' in env:
++        env['PATH'] = ':'.join(d for d in env['PATH'].split(':') if '/prebuilts/python/' not in d)
++    build_dir = work / 'build'
++    meson_bin = '/usr/local/bin/meson' if Path('/usr/local/bin/meson').is_file() else 'meson'
++    setup = [meson_bin, 'setup', '--prefix=/system', '--libdir=lib',
++             '--buildtype=release', '--wrap-mode=nofallback',
++             '--cross-file', work / 'cross_file', *OPTIONS]
++    if (build_dir / 'meson-private/coredata.dat').is_file():
++        setup.append('--reconfigure')
++    subprocess.run([*setup, build_dir, source], cwd=work, env=env, check=True)
++    subprocess.run([meson_bin, 'compile', '-C', build_dir, '-j', str(os.cpu_count() or 4)],
++                   cwd=work, env=env, check=True)
++    subprocess.run([meson_bin, 'install', '-C', build_dir, '--no-rebuild',
++                    '--destdir', work / 'stage'], cwd=work, env=env, check=True)
++    stage_lib = work / 'stage/system/lib'
++    for dst_name, src_name in (
++        ('libGLESv1_CM_mesa.so', 'libGLESv1_CM_mesa.so.1.1.0'),
++        ('libGLESv2_mesa.so', 'libGLESv2_mesa.so.2.0.0'),
++    ):
++        src_p = stage_lib / src_name
++        dst_p = stage_lib / dst_name
++        if src_p.is_file():
++            if dst_p.is_symlink() or dst_p.exists():
++                dst_p.unlink()
++            shutil.copy2(src_p, dst_p)
+ 
+-build_lib = os.path.join(mesa3d_dir, 'build-ohos', 'install', 'lib')
+-build_lib_dri = os.path.join(build_lib, 'dri')
+ 
+-# install to out/rk3568/packages/phone/mesa3d
+-shutil.rmtree(mesa3d_install_dir, ignore_errors=True)
+-os.makedirs(mesa3d_install_dir, exist_ok=True)
+-for item in glob.glob(os.path.join(build_lib, 'lib*.so.*.*.*')):
+-    shutil.copy(item, mesa3d_install_dir)
+-for item in glob.glob(os.path.join(build_lib_dri, '*_dri.so')):
+-    # all *_dir.so are same file, we need only copy one and rename it to libgallium_dri.so
+-    shutil.copy(item, os.path.join(mesa3d_install_dir, 'libgallium_dri.so')) # consider create symlink or hardlink
+-    break
++if __name__ == '__main__':
++    if len(sys.argv) < 2:
++        raise SystemExit('Usage: build_mesa3d.py <out/product> [artifact ...]')
++    out = Path(sys.argv[1]).resolve()
++    build(out, Path(__file__).resolve().parents[1])
++    for name in sys.argv[2:]:
++        artifact = out / 'thirdparty/mesa3d-arm/stage/system/lib' / name
++        header = subprocess.check_output(['readelf', '-h', '-d', artifact],
++                                         env=dict(os.environ, LC_ALL='C'), text=True)
++        if not (re.search(r'Class:\s+ELF32', header) and re.search(r'Machine:\s+ARM\b', header)):
++            raise ValueError(f'Expected an ARM32 ELF: {artifact}')
++        if name.startswith(('libEGL', 'libGLES')) and not re.search(r'NEEDED.*\[libgallium-25\.0\.1\.so\]', header):
++            raise ValueError(f'Missing Gallium dependency: {artifact}')
+diff --git a/ohos/build_ohos.py b/ohos/build_ohos.py
+index 8f24859..26c518e 100644
+--- a/ohos/build_ohos.py
++++ b/ohos/build_ohos.py
+@@ -20,24 +20,13 @@
+ # LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ # SOFTWARE.
++from pathlib import Path
+ import sys
+-import ntpath
+-import os
+-if __name__ == '__main__':
+-    if len(sys.argv) < 4:
+-        print("must input the OpenHarmony directory and the product name and the source dir")
+-        exit(-1)
+-    script_dir = os.path.split(os.path.abspath( __file__))[0]
+-    run_cross_pross_cmd = 'python3 ' + script_dir + '/meson_cross_process.py ' + sys.argv[1] + ' ' + sys.argv[2]
+-    os.system(run_cross_pross_cmd)
+ 
+-    run_build_cmd = 'PKG_CONFIG_PATH=./pkgconfig '
+-    run_build_cmd += 'meson setup '+ sys.argv[3] + ' build-ohos '
+-    run_build_cmd += '-Dplatforms=ohos -Degl-native-platform=ohos -Ddri-drivers= -Dgallium-drivers=panfrost \
+-                      -Dvulkan-drivers= -Dgbm=enabled -Degl=enabled -Dcpp_rtti=false -Dglx=disabled -Dtools=panfrost -Ddri-search-path=/system/lib '
+-    run_build_cmd += '--cross-file=cross_file '
+-    run_build_cmd += '--prefix=' + os.getcwd() + '/build-ohos/install'
+-    print("build command: %s" %run_build_cmd)
+-    os.system(run_build_cmd)
+-    os.system('ninja -C build-ohos -j26')
+-    os.system('ninja -C build-ohos install')
++from build_mesa3d import build
++
++
++if __name__ == '__main__':
++    if len(sys.argv) != 4 or Path(sys.argv[2]).name != sys.argv[2]:
++        raise SystemExit('Usage: build_ohos.py <ohos-root> <product> <mesa-source>')
++    build((Path(sys.argv[1]) / 'out' / sys.argv[2]).resolve(), Path(sys.argv[3]).resolve())
+diff --git a/ohos/build_wayland_and_gbm.py b/ohos/build_wayland_and_gbm.py
+index a5ce071..6a830c1 100644
+--- a/ohos/build_wayland_and_gbm.py
++++ b/ohos/build_wayland_and_gbm.py
+@@ -34,7 +34,7 @@ if __name__ == '__main__':
+ 
+     run_build_cmd = 'PKG_CONFIG_PATH=./pkgconfig '
+     run_build_cmd += 'meson setup '+ sys.argv[3] + ' builddir '
+-    run_build_cmd += '-Dvulkan-drivers= -Ddri-drivers= -Dgallium-drivers=panfrost \
++    run_build_cmd += '-Dvulkan-drivers= -Dgallium-drivers=panfrost \
+                       -Dplatforms=wayland -Dglx=disabled -Dtools=panfrost --buildtype=release '
+     run_build_cmd += '--cross-file=cross_file '
+     run_build_cmd += '--prefix=' + os.getcwd() + '/builddir/install'
+diff --git a/ohos/meson_cross_process.py b/ohos/meson_cross_process.py
+index 36dd630..7dacdaa 100644
+--- a/ohos/meson_cross_process.py
++++ b/ohos/meson_cross_process.py
+@@ -21,66 +21,34 @@
+ # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ # SOFTWARE.
+ 
++from pathlib import Path
++import re
+ import sys
+-import ntpath
+-import os
+ 
+-sysroot_stub = 'sysroot_stub'
+-project_stub = 'project_stub'
+ 
+-corss_file_content='''
+-[properties]
+-needs_exe_wrapper = true
+-
+-c_args = [
+-    '-march=armv7-a',
+-    '-mfloat-abi=softfp',
+-    '-mtune=generic-armv7-a',
+-    '-mfpu=neon',
+-    '-mthumb',
+-    '--target=arm-linux-ohosmusl',
+-    '--sysroot=sysroot_stub',
+-    '-fPIC']
+-
+-cpp_args = [
+-    '-march=armv7-a',
+-    '--target=arm-linux-ohosmusl',
+-    '--sysroot=sysroot_stub',
+-    '-fPIC']
+-    
+-c_link_args = [
+-    '-march=armv7-a',
+-    '--target=arm-linux-ohosmusl',
+-    '-fPIC',
+-    '--sysroot=sysroot_stub',
+-    '-Lsysroot_stub/usr/lib/arm-linux-ohos',
+-    '-Lproject_stub/prebuilts/clang/ohos/linux-x86_64/llvm/lib/clang/10.0.1/lib/arm-linux-ohos',
+-    '-Lproject_stub/prebuilts/clang/ohos/linux-x87_64/llvm/lib/arm-linux-ohos/c++',
+-    '--rtlib=compiler-rt',
+-    ]
+-
+-cpp_link_args = [
+-    '-march=armv7-a',
+-    '--target=arm-linux-ohosmusl',
+-    '--sysroot=sysroot_stub',
+-    '-Lsysroot_stub/usr/lib/arm-linux-ohos',
+-    '-Lproject_stub/prebuilts/clang/ohos/linux-x86_64/llvm/lib/clang/10.0.1/lib/arm-linux-ohos',
+-    '-Lproject_stub/prebuilts/clang/ohos/linux-x87_64/llvm/lib/arm-linux-ohos/c++',
+-    '-fPIC',
+-    '-Wl,--exclude-libs=libunwind_llvm.a',
+-    '-Wl,--exclude-libs=libc++_static.a',
+-    '-Wl,--exclude-libs=libvpx_assembly_arm.a',
+-    '-Wl,--warn-shared-textrel',
+-    '--rtlib=compiler-rt',
+-    ]
+-	
+-[binaries]
+-ar = 'project_stub/prebuilts/clang/ohos/linux-x86_64/llvm/bin/llvm-ar'
+-c = ['ccache', 'project_stub/prebuilts/clang/ohos/linux-x86_64/llvm/bin/clang']
+-cpp = ['ccache', 'project_stub/prebuilts/clang/ohos/linux-x86_64/llvm/bin/clang++']
+-c_ld= 'lld'
++TEMPLATES = Path(__file__).resolve().parent / 'pkgconfig_template'
++TARGET_PACKAGES = ('libdrm', 'libsurface', 'libhilog', 'libhitrace',
++                   'libbegetutil', 'libqos', 'zlib')
++
++
++def cross_file(project: Path, out: Path, pc: Path) -> str:
++    llvm = project / 'prebuilts/clang/ohos/linux-x86_64/llvm'
++    sysroot = out / 'obj/third_party/musl'
++    triple = 'arm-linux-ohos'
++    if not (sysroot / 'usr/lib' / triple).is_dir():
++        raise FileNotFoundError(f'Missing ARM32 musl sysroot under {sysroot}')
++    abi = [f'--target={triple}', f'--sysroot={sysroot}', '-march=armv7-a',
++           '-mfloat-abi=softfp', '-mfpu=neon', '-mthumb']
++    flags = [*abi, '-fPIC', '-fno-emulated-tls', '-D__OHOS_FAMILY__=1']
++    link = [*abi, '--rtlib=compiler-rt', f'-L{sysroot}/usr/lib/{triple}',
++            f'-L{llvm}/lib/clang/current/lib/{triple}', f'-L{llvm}/lib/{triple}/c++']
++    return f"""[binaries]
++c = '{llvm}/bin/clang'
++cpp = '{llvm}/bin/clang++'
++ar = '{llvm}/bin/llvm-ar'
++strip = '{llvm}/bin/llvm-strip'
++c_ld = 'lld'
+ cpp_ld = 'lld'
+-strip = 'project_stub/prebuilts/clang/ohos/linux-x86_64/llvm/bin/llvm-strip'
+ pkgconfig = '/usr/bin/pkg-config'
+ 
+ [host_machine]
+@@ -88,47 +56,59 @@ system = 'linux'
+ cpu_family = 'arm'
+ cpu = 'armv7'
+ endian = 'little'
+-'''
+-
+-def generate_cross_file(project_stub_in, sysroot_stub_in):
+-    with open("cross_file", 'w+') as file:
+-        result = corss_file_content.replace("project_stub", project_stub_in)
+-        result = result.replace("sysroot_stub", sysroot_stub_in)
+-        file.write(result)
+-    print("generate_cross_file")
+-
+-def generate_pc_file(file_raw, project_dir, product_name):
+-    print(file_raw)
+-    if not os.path.exists('pkgconfig'):
+-        os.makedirs('pkgconfig')
+-    filename = 'pkgconfig/'+ ntpath.basename(file_raw)
+-    with open(file_raw, 'r+') as file_raw:
+-        with open(filename, "w+") as pc_file:
+-            raw_content = file_raw.read()
+-            raw_content = raw_content.replace("ohos_project_directory_stub", project_dir)
+-            raw_content = raw_content.replace("ohos-arm-release", product_name)
+-            pc_file.write(raw_content)
+-    print("generate_pc_file")
+-
+-def process_pkgconfig(project_dir, product_name):
+-    template_dir = os.path.split(os.path.abspath( __file__))[0] + r"/pkgconfig_template"
+-    templates = os.listdir(template_dir)
+-    for template in templates:
+-        if not os.path.isdir(template):
+-            generate_pc_file(template_dir + '/' + template, project_dir, product_name)
+-    print("process_pkgconfig")
+-
+-def prepare_environment(project_path, product):
+-    global project_stub
+-    global sysroot_stub
+-    product = product.lower()
+-    project_stub = project_path
+-    sysroot_stub = os.path.join(project_stub, "out", product, "obj", "third_party", "musl")
+-    generate_cross_file(project_path, sysroot_stub)
+-    process_pkgconfig(project_path, product)
++
++[properties]
++needs_exe_wrapper = true
++pkg_config_libdir = ['{pc}']
++
++[built-in options]
++c_args = {flags!r}
++cpp_args = {flags!r}
++c_link_args = {link!r}
++cpp_link_args = {link!r}
++"""
++
++
++def render_pc(name: str, project: Path, product: str) -> str:
++    text = (TEMPLATES / f'{name}.pc').read_text()
++    text = text.replace('ohos_project_directory_stub', str(project)).replace('ohos-arm-release', product)
++    if name == 'libdrm':
++        version = re.search(r"(?m)^ *version *: *'([0-9.]+)'", (project / 'third_party/libdrm/meson.build').read_text())
++        if not version:
++            raise ValueError('Cannot determine the target libdrm version')
++        text = re.sub(r'(?m)^Version: .*$', 'Version: ' + version[1], text)
++    if name == 'zlib':
++        version = re.search(r'(?m)^#define ZLIB_VERSION "([0-9.]+)"', (project / 'third_party/zlib/zlib.h').read_text())
++        if not version:
++            raise ValueError('Cannot determine the target zlib version')
++        text = re.sub(r'(?m)^Version: .*$', 'Version: ' + version[1], text)
++    if name == 'libqos':
++        folder = project / 'out' / product / 'resourceschedule/qos_manager'
++        libs = [folder / lib for lib in ('libqos.so', 'libqos.z.so') if (folder / lib).is_file()]
++        if not libs:
++            raise ValueError(f'Missing ARM32 libqos shared object under {folder}')
++        text = re.sub(r'(?m)^libdir=.*$', f'libdir={folder}', text)
++        text = text.replace('-lqos', '-l' + libs[0].name[3:-3])
++    return text
++
++
++def prepare_environment(project: Path, product: str, work: Path) -> None:
++    pc = work / 'pkgconfig'
++    pc.mkdir(exist_ok=True)
++    for name in TARGET_PACKAGES:
++        (pc / f'{name}.pc').write_text(render_pc(name, project, product))
++    (work / 'cross_file').write_text(cross_file(project, project / 'out' / product, pc))
++
+ 
+ if __name__ == '__main__':
+-    if len(sys.argv) < 3:
+-        print("must input the OpenHarmony directory and the product name")
+-        exit(-1)
+-    prepare_environment(sys.argv[1], sys.argv[2])
++    if len(sys.argv) != 3:
++        raise SystemExit('Usage: meson_cross_process.py <ohos-root> <product>')
++    project = Path(sys.argv[1]).resolve()
++    product = sys.argv[2]
++    pc = Path.cwd() / 'pkgconfig'
++    pc.mkdir(exist_ok=True)
++    for template in TEMPLATES.glob('wayland-*.pc'):
++        (pc / template.name).write_text(render_pc(template.stem, project, product))
++    for name in ('libdrm', 'zlib'):
++        (pc / f'{name}.pc').write_text(render_pc(name, project, product))
++    Path('cross_file').write_text(cross_file(project, project / 'out' / product, pc))
+diff --git a/src/egl/drivers/dri2/platform_ohos.c b/src/egl/drivers/dri2/platform_ohos.c
+index a80db40..e4e99ee 100644
+--- a/src/egl/drivers/dri2/platform_ohos.c
++++ b/src/egl/drivers/dri2/platform_ohos.c
+@@ -1,125 +1,644 @@
+-/* TODO */
+-
++/*
++ * Mesa 3-D graphics library
++ *
++ * Copyright (c) 2021 Huawei Device Co., Ltd.
++ *
++ * Based on platform_android, which has
++ *
++ * Copyright (C) 2010-2011 Chia-I Wu <olvaffe@gmail.com>
++ * Copyright (C) 2010-2011 LunarG Inc.
++ *
++ * Based on platform_x11, which has
++ *
++ * Copyright © 2011 Intel Corporation
++ *
++ * Permission is hereby granted, free of charge, to any person obtaining a
++ * copy of this software and associated documentation files (the "Software"),
++ * to deal in the Software without restriction, including without limitation
++ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
++ * and/or sell copies of the Software, and to permit persons to whom the
++ * Software is furnished to do so, subject to the following conditions:
++ *
++ * The above copyright notice and this permission notice shall be included
++ * in all copies or substantial portions of the Software.
++ *
++ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
++ * THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
++ * FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
++ * DEALINGS IN THE SOFTWARE.
++ */
++
++#include <stdint.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <sys/types.h>
++#include <unistd.h>
+ 
++#ifdef HAVE_ZINK
+ #include <vulkan/vulkan.h>
++#endif
+ 
++#include "drm-uapi/drm_fourcc.h"
+ #include "dri_util.h"
++#ifdef HAVE_LIBDRM
++#include "dri_screen.h"
++#endif
+ #include "egl_dri2.h"
+ #include "kopper_interface.h"
++#include "loader.h"
++#include "util/libsync.h"
+ 
+ #include "display_type.h"
+-#include "external_window.h"
++#include "window.h"
++
++/* The OHOS SDK defines this target, Mesa's bundled eglext.h does not. */
++#ifndef EGL_NATIVE_BUFFER_OHOS
++#define EGL_NATIVE_BUFFER_OHOS 0x34E1
++#endif
++
++struct ohos_visual {
++   EGLint native;
++   enum pipe_format format;
++   uint32_t fourcc;
++   int bytes;
++};
+ 
+-static _EGLSurface *
+-ohos_create_surface(_EGLDisplay *disp, EGLint type, _EGLConfig *conf,
+-                    void *native_window, const EGLint *attrib_list)
++static const struct ohos_visual visuals[] = {
++   {PIXEL_FMT_RGBA_8888, PIPE_FORMAT_RGBA8888_UNORM, DRM_FORMAT_ABGR8888, 4},
++   {PIXEL_FMT_RGBX_8888, PIPE_FORMAT_RGBX8888_UNORM, DRM_FORMAT_XBGR8888, 4},
++   {PIXEL_FMT_RGB_565, PIPE_FORMAT_B5G6R5_UNORM, DRM_FORMAT_RGB565, 2},
++   {PIXEL_FMT_BGRA_8888, PIPE_FORMAT_BGRA8888_UNORM, DRM_FORMAT_ARGB8888, 4},
++};
++
++struct ohos_surface {
++   struct dri2_egl_surface dri;
++   OHNativeWindowBuffer *buffer;
++   struct dri_image *back;
++   /* Strong references prevent address reuse from reporting a false age. */
++   OHNativeWindowBuffer *history[4];
++};
++
++static unsigned
++ohos_get_capability(void *loaderPrivate, enum dri_loader_cap cap)
+ {
+-   struct dri2_egl_display *dri2_dpy = dri2_egl_display(disp);
+-   struct dri2_egl_config *dri2_conf = dri2_egl_config(conf);
+-   struct dri2_egl_surface *dri2_surf;
+-   struct NativeWindow *window = native_window;
+-   const struct dri_config *config;
++   return cap == DRI_LOADER_CAP_RGBA_ORDERING;
++}
+ 
+-   dri2_surf = calloc(1, sizeof *dri2_surf);
+-   if (!dri2_surf) {
+-      _eglError(EGL_BAD_ALLOC, "ohos_create_surface");
+-      return NULL;
++static bool
++ohos_geometry(OHNativeWindow *window, EGLint *width, EGLint *height)
++{
++   int32_t w = 0, h = 0;
++   if (OH_NativeWindow_NativeWindowHandleOpt(window, GET_BUFFER_GEOMETRY,
++                                             &h, &w) != 0)
++      return false;
++   if (w <= 0 || h <= 0) {
++      int32_t dw = 0, dh = 0;
++      if (NativeWindowGetDefaultWidthAndHeight(window, &dw, &dh) == 0 &&
++          dw > 0 && dh > 0) {
++         w = dw;
++         h = dh;
++      }
+    }
++   if (w < 0 || h < 0)
++      return false;
++   *width = w;
++   *height = h;
++   return true;
++}
+ 
+-   if (!dri2_init_surface(&dri2_surf->base, disp, type, conf, attrib_list,
+-                          false, native_window))
+-      goto cleanup_surface;
++#define OHOS_FENCE_TIMEOUT_MS 3000
++#define OHOS_GPU_FENCE_TIMEOUT_NS (UINT64_C(3000) * 1000 * 1000)
+ 
+-   if (type == EGL_WINDOW_BIT) {
+-      int format = 0;
++static bool
++wait_and_close(int fd)
++{
++   if (fd < 0)
++      return fd == -1;
++   int result = sync_wait(fd, OHOS_FENCE_TIMEOUT_MS);
++   if (result != 0)
++      _eglLog(_EGL_WARNING, "OHOS: sync_wait failed or timed out (%d ms)",
++              OHOS_FENCE_TIMEOUT_MS);
++   close(fd);
++   return result == 0;
++}
+ 
+-      OH_NativeWindow_NativeWindowHandleOpt(native_window, GET_FORMAT, &format);
+-      if (format < 0) {
+-         _eglError(EGL_BAD_NATIVE_WINDOW, "ohos_create_surface");
+-         goto cleanup_surface;
++static void
++clear_history(struct ohos_surface *surface)
++{
++   for (unsigned i = 0; i < ARRAY_SIZE(surface->history); i++) {
++      if (surface->history[i]) {
++         OH_NativeWindow_NativeObjectUnreference(surface->history[i]);
++         surface->history[i] = NULL;
+       }
++   }
++}
+ 
+-      if (format != dri2_conf->base.NativeVisualID) {
+-         _eglLog(_EGL_WARNING, "Native format mismatch: 0x%x != 0x%x", format,
+-                 dri2_conf->base.NativeVisualID);
++static void
++release_back(struct ohos_surface *surface, bool presented)
++{
++   if (surface->back) {
++      dri2_destroy_image(surface->back);
++      surface->back = NULL;
++   }
++   if (!surface->buffer)
++      return;
++
++   if (presented) {
++      unsigned last = ARRAY_SIZE(surface->history) - 1;
++      if (surface->history[last])
++         OH_NativeWindow_NativeObjectUnreference(surface->history[last]);
++      memmove(surface->history + 1, surface->history,
++              last * sizeof(surface->history[0]));
++      surface->history[0] = surface->buffer;
++   } else {
++      if (OH_NativeWindow_NativeWindowAbortBuffer(surface->dri.window,
++                                                  surface->buffer) != 0) {
++         _eglLog(_EGL_WARNING, "OHOS: failed to abort window buffer");
++         surface->dri.base.Lost = EGL_TRUE;
+       }
++      OH_NativeWindow_NativeObjectUnreference(surface->buffer);
++      clear_history(surface);
++   }
++   surface->buffer = NULL;
++}
++
++static EGLBoolean
++ohos_destroy_surface(_EGLDisplay *disp, _EGLSurface *base)
++{
++   struct ohos_surface *surface = (struct ohos_surface *)base;
++   struct dri2_egl_surface *dri = &surface->dri;
++   if (dri->dri_drawable)
++      driDestroyDrawable(dri->dri_drawable);
++   if (!wait_and_close(dri->out_fence_fd))
++      _eglLog(_EGL_WARNING, "OHOS: output fence failed during teardown");
++   dri->out_fence_fd = -1;
++   if (dri->front)
++      dri2_destroy_image(dri->front);
++   if (base->Type == EGL_PIXMAP_BIT) {
++      if (surface->buffer)
++         OH_NativeWindow_NativeObjectUnreference(surface->buffer);
++   } else {
++      release_back(surface, false);
++      clear_history(surface);
++   }
++   if (dri->window)
++      OH_NativeWindow_NativeObjectUnreference(dri->window);
++   dri2_fini_surface(base);
++   free(surface);
++   return EGL_TRUE;
++}
++
++#ifdef HAVE_LIBDRM
++/* surface_type.h is C++. The HDI handle has no standard modifier field. */
++#define OHOS_USAGE_MEM_DMA (UINT64_C(1) << 3)
++#define OHOS_USAGE_HW_RENDER (UINT64_C(1) << 8)
++#define OHOS_USAGE_HW_TEXTURE (UINT64_C(1) << 9)
++#define OHOS_PROTECTED (UINT64_C(1) << 11)
++#define OHOS_VENDOR_USAGE (UINT64_MAX << 44)
++
++static const BufferHandle *
++get_handle(OHNativeWindowBuffer *buffer)
++{
++   if (!buffer || OH_NativeWindow_GetNativeObjectMagic(buffer) !=
++                     NATIVE_OBJECT_MAGIC_WINDOW_BUFFER)
++      return NULL;
++   return OH_NativeWindow_GetBufferHandleFromNative(buffer);
++}
++
++static struct dri_image *
++import_buffer(struct dri2_egl_display *dpy, const BufferHandle *handle)
++{
++   if (!handle || handle->fd < 0 || handle->width <= 0 || handle->height <= 0 ||
++       handle->stride <= 0 || handle->size <= 0 ||
++       (handle->usage & (OHOS_PROTECTED | OHOS_VENDOR_USAGE)) ||
++       (int64_t)handle->stride * handle->height > handle->size)
++      return NULL;
+ 
+-      OH_NativeWindow_NativeWindowHandleOpt(native_window, GET_BUFFER_GEOMETRY,
+-                                            &dri2_surf->base.Height,
+-                                            &dri2_surf->base.Width);
++   for (unsigned i = 0; i < ARRAY_SIZE(visuals); i++) {
++      const struct ohos_visual *v = &visuals[i];
++      if (handle->format != v->native)
++         continue;
++      if (handle->width > handle->stride / v->bytes ||
++          handle->stride % v->bytes != 0)
++         return NULL;
++
++      /* Single-plane linear allocator contract. The fd is borrowed. */
++      int fd = handle->fd, stride = handle->stride, offset = 0;
++      unsigned error;
++      struct dri_image *image = dri2_from_dma_bufs(
++         dpy->dri_screen_render_gpu, handle->width, handle->height, v->fourcc,
++         DRM_FORMAT_MOD_LINEAR, &fd, 1, &stride, &offset,
++         __DRI_YUV_COLOR_SPACE_ITU_REC601, __DRI_YUV_NARROW_RANGE,
++         __DRI_YUV_CHROMA_SITING_0, __DRI_YUV_CHROMA_SITING_0, 0, &error, NULL);
++      if (!image)
++         _eglLog(_EGL_WARNING, "OHOS: DMA-BUF import failed (DRI error %u)",
++                 error);
++      return image;
++   }
++   return NULL;
++}
+ 
+-      dri2_surf->window = window;
++static bool
++acquire_back(struct ohos_surface *surface)
++{
++   struct dri2_egl_surface *dri = &surface->dri;
++   _EGLSurface *base = &dri->base;
++   if (base->Lost)
++      return false;
++   if (surface->back)
++      return true;
++
++   OHNativeWindowBuffer *buffer = NULL;
++   int fd = -1;
++   int result = OH_NativeWindow_NativeWindowRequestBuffer(dri->window, &buffer,
++                                                          &fd);
++   if (result != 0 || !buffer) {
++      if (fd >= 0)
++         close(fd);
++      return false;
++   }
++   if (!wait_and_close(fd) || OH_NativeWindow_NativeObjectReference(buffer)) {
++      if (OH_NativeWindow_NativeWindowAbortBuffer(dri->window, buffer))
++         base->Lost = EGL_TRUE;
++      return false;
+    }
++   surface->buffer = buffer;
++   const BufferHandle *handle = get_handle(buffer);
++   if (handle)
++      surface->back = import_buffer(dri2_egl_display(base->Resource.Display),
++                                    handle);
++   if (!surface->back) {
++      release_back(surface, false);
++      return false;
++   }
++   if (base->Width != handle->width || base->Height != handle->height) {
++      clear_history(surface);
++      base->Width = handle->width;
++      base->Height = handle->height;
++   }
++   return true;
++}
+ 
+-   config = dri2_get_dri_config(dri2_conf, type, dri2_surf->base.GLColorspace);
+-   if (!config) {
+-      _eglError(EGL_BAD_MATCH,
+-                "Unsupported surfacetype/colorspace configuration");
+-      goto cleanup_surface;
++static int
++ohos_get_buffers(struct dri_drawable *draw, unsigned format, uint32_t *stamp,
++                 void *loaderPrivate, uint32_t mask, struct __DRIimageList *out)
++{
++   struct ohos_surface *surface = loaderPrivate;
++   struct dri2_egl_surface *dri = &surface->dri;
++   _EGLSurface *base = &dri->base;
++   *out = (struct __DRIimageList){0};
++   if (base->Type == EGL_WINDOW_BIT) {
++      if (mask & __DRI_IMAGE_BUFFER_BACK) {
++         if (!acquire_back(surface)) {
++            base->Lost = EGL_TRUE;
++            return 0;
++         }
++         out->image_mask = __DRI_IMAGE_BUFFER_BACK;
++         out->back = surface->back;
++      }
++   } else if (mask & __DRI_IMAGE_BUFFER_FRONT) {
++      if (!dri->front && base->Type == EGL_PBUFFER_BIT) {
++         struct dri2_egl_display *dpy = dri2_egl_display(base->Resource.Display);
++         dri->front = dri_create_image(dpy->dri_screen_render_gpu, base->Width,
++                                       base->Height, format, NULL, 0, 0, NULL);
++      }
++      if (!dri->front)
++         return 0;
++      out->image_mask = __DRI_IMAGE_BUFFER_FRONT;
++      out->front = dri->front;
+    }
++   return 1;
++}
+ 
+-   if (!dri2_create_drawable(dri2_dpy, config, dri2_surf, dri2_surf))
+-      goto cleanup_surface;
++static void
++ohos_flush_front(struct dri_drawable *draw, void *loaderPrivate)
++{
++   /* Pixmaps render directly into the imported storage. */
++}
+ 
+-   if (window)
+-      OH_NativeWindow_NativeObjectReference(window);
++static const __DRIimageLoaderExtension ohos_image_loader = {
++   .base = {__DRI_IMAGE_LOADER, 3},
++   .getBuffers = ohos_get_buffers,
++   .flushFrontBuffer = ohos_flush_front,
++   .getCapability = ohos_get_capability,
++};
+ 
+-   return &dri2_surf->base;
++static const __DRIextension *panfrost_extensions[] = {
++   &ohos_image_loader.base,
++   &image_lookup_extension.base,
++   &use_invalidate.base,
++   NULL,
++};
+ 
+-cleanup_surface:
+-   free(dri2_surf);
+-   return NULL;
++static bool
++load_panfrost(_EGLDisplay *disp)
++{
++   struct dri2_egl_display *dpy = dri2_egl_display(disp);
++   static const char *const drivers[] = {"panfrost"};
++   int fd = loader_open_render_node_platform_device(drivers, ARRAY_SIZE(drivers));
++   if (fd < 0)
++      return false;
++
++   dpy->fd_display_gpu = dpy->fd_render_gpu = fd;
++   dpy->driver_name = loader_get_driver_for_fd(fd);
++   if (!dpy->driver_name || strcmp(dpy->driver_name, "panfrost"))
++      return false;
++   dpy->loader_extensions = panfrost_extensions;
++   dpy->multibuffers_available = true;
++   return dri2_load_driver(disp) && dri2_create_screen(disp) &&
++          dpy->dri_screen_render_gpu->dmabuf_import &&
++          dri2_setup_device(disp, EGL_FALSE);
+ }
+ 
+-static EGLBoolean
+-device_destroy_surface(_EGLDisplay *disp, _EGLSurface *surf)
++static _EGLImage *
++ohos_create_image(_EGLDisplay *disp, _EGLContext *ctx, EGLenum target,
++                  EGLClientBuffer buffer, const EGLint *attrs)
+ {
+-   struct dri2_egl_surface *dri2_surf = dri2_egl_surface(surf);
++   if (target != EGL_NATIVE_BUFFER_OHOS && target != EGL_NATIVE_PIXMAP_KHR)
++      return dri2_create_image_khr(disp, ctx, target, buffer, attrs);
++   if (ctx) {
++      _eglError(EGL_BAD_CONTEXT, "OHOS: native images require EGL_NO_CONTEXT");
++      return NULL;
++   }
++   for (const EGLint *p = attrs; p && *p != EGL_NONE; p += 2) {
++      if (p[0] != EGL_IMAGE_PRESERVED_KHR ||
++          (p[1] != EGL_TRUE && p[1] != EGL_FALSE)) {
++         _eglError(EGL_BAD_PARAMETER, "OHOS: invalid native image attribute");
++         return NULL;
++      }
++   }
++   struct dri_image *image = import_buffer(dri2_egl_display(disp),
++                                           get_handle(buffer));
++   if (!image) {
++      _eglError(target == EGL_NATIVE_PIXMAP_KHR ? EGL_BAD_NATIVE_PIXMAP
++                                                : EGL_BAD_PARAMETER,
++                "OHOS: invalid or unsupported native buffer");
++      return NULL;
++   }
++   _EGLImage *result = dri2_create_image_from_dri(disp, image);
++   if (!result)
++      dri2_destroy_image(image);
++   return result;
++}
+ 
+-   driDestroyDrawable(dri2_surf->dri_drawable);
++static EGLint
++ohos_query_age(_EGLDisplay *disp, _EGLSurface *base)
++{
++   struct ohos_surface *surface = (struct ohos_surface *)base;
++   if (base->Type != EGL_WINDOW_BIT)
++      return 0;
++   if (!acquire_back(surface)) {
++      _eglError(base->Lost ? EGL_BAD_NATIVE_WINDOW : EGL_BAD_ALLOC,
++                "OHOS: cannot acquire back buffer");
++      return -1;
++   }
++   for (unsigned i = 0; i < ARRAY_SIZE(surface->history); i++) {
++      if (surface->history[i] == surface->buffer)
++         return i + 1;
++   }
++   return 0;
++}
++
++static bool
++finish_rendering(struct dri2_egl_surface *dri)
++{
++   /* flush_resource and MSAA resolves can follow the core's pre-swap fence. */
++   struct dri_context *ctx =
++      dri2_egl_context(_eglGetCurrentContext())->dri_context;
++   void *fence = dri_create_fence(ctx);
++   if (!fence)
++      return false;
++   bool done = dri_client_wait_sync(ctx, fence, 0, OHOS_GPU_FENCE_TIMEOUT_NS);
++   if (!done)
++      _eglLog(_EGL_WARNING, "OHOS: GPU render fence wait timed out");
++   struct dri2_egl_display *dpy = dri2_egl_display(dri->base.Resource.Display);
++   dri_destroy_fence(dpy->dri_screen_render_gpu, fence);
++   return done;
++}
+ 
+-   if (dri2_surf->window)
+-      OH_NativeWindow_NativeObjectUnreference(dri2_surf->window);
++static EGLBoolean
++ohos_swap_damage(_EGLDisplay *disp, _EGLSurface *base, const EGLint *rects,
++                 EGLint count)
++{
++   struct ohos_surface *surface = (struct ohos_surface *)base;
++   struct dri2_egl_surface *dri = &surface->dri;
++   if (base->Type != EGL_WINDOW_BIT)
++      return EGL_TRUE;
++   if (base->Lost)
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: lost window");
++   dri2_flush_drawable_for_swapbuffers(disp, base);
++   if (base->Lost || (surface->buffer && !finish_rendering(dri))) {
++      base->Lost = EGL_TRUE;
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: render failed");
++   }
+ 
+-   dri2_fini_surface(surf);
+-   free(dri2_surf);
++   if (dri->out_fence_fd >= 0) {
++      close(dri->out_fence_fd);
++      dri->out_fence_fd = -1;
++   }
++   bool ok = true;
++   if (surface->buffer) {
++      /* Multiple rectangles may be coalesced to full damage. */
++      struct Rect damage = {0, 0, base->Width, base->Height};
++      if (count == 1 && rects && rects[0] >= 0 && rects[1] >= 0 &&
++          rects[2] > 0 && rects[3] > 0 && rects[0] <= base->Width - rects[2] &&
++          rects[1] <= base->Height - rects[3]) {
++         damage = (struct Rect){rects[0], base->Height - rects[1] - rects[3],
++                                rects[2], rects[3]};
++      }
++      Region region = {.rects = &damage, .rectNumber = 1};
++      /* FlushBuffer can fail before or after adopting a nonnegative fd. */
++      ok = OH_NativeWindow_NativeWindowFlushBuffer(dri->window, surface->buffer,
++                                                   -1, region) == 0;
++      release_back(surface, ok);
++   } else {
++      clear_history(surface);
++   }
++   dri_invalidate_drawable(dri->dri_drawable);
++   if (!ok)
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: FlushBuffer failed");
+    return EGL_TRUE;
+ }
+ 
++static EGLBoolean
++ohos_swap_buffers(_EGLDisplay *disp, _EGLSurface *base)
++{
++   return ohos_swap_damage(disp, base, NULL, 0);
++}
++#endif
++
++static EGLBoolean
++ohos_query_surface(_EGLDisplay *disp, _EGLSurface *base, EGLint attr,
++                   EGLint *value)
++{
++   struct ohos_surface *surface = (struct ohos_surface *)base;
++   struct dri2_egl_surface *dri = &surface->dri;
++   if (dri->window && (attr == EGL_WIDTH || attr == EGL_HEIGHT)) {
++      if (!dri2_egl_display(disp)->kopper && surface->buffer &&
++          base->Width > 0 && base->Height > 0) {
++         *value = attr == EGL_WIDTH ? base->Width : base->Height;
++         return EGL_TRUE;
++      }
++      EGLint width = 0, height = 0;
++      if (!ohos_geometry(dri->window, &width, &height))
++         return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: window geometry");
++      *value = attr == EGL_WIDTH ? width : height;
++      return EGL_TRUE;
++   }
++   return _eglQuerySurface(disp, base, attr, value);
++}
++
++static bool
++init_window(struct dri2_egl_surface *dri, OHNativeWindow *window, bool kopper)
++{
++   int32_t format = -1;
++   if (!window || OH_NativeWindow_GetNativeObjectMagic(window) !=
++                     NATIVE_OBJECT_MAGIC_WINDOW ||
++       OH_NativeWindow_NativeWindowHandleOpt(window, GET_FORMAT, &format) ||
++       !ohos_geometry(window, &dri->base.Width, &dri->base.Height) ||
++       OH_NativeWindow_NativeObjectReference(window))
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: invalid native window");
++   dri->window = window;
++   if (!kopper) {
++      if (format != dri->base.Config->NativeVisualID)
++         _eglLog(_EGL_WARNING, "OHOS: window format 0x%x differs from config 0x%x",
++                 format, dri->base.Config->NativeVisualID);
++#ifdef HAVE_LIBDRM
++      uint64_t usage = 0;
++      if (OH_NativeWindow_NativeWindowHandleOpt(window, GET_USAGE, &usage) == 0) {
++         uint64_t desired = usage | OHOS_USAGE_MEM_DMA | OHOS_USAGE_HW_RENDER |
++                            OHOS_USAGE_HW_TEXTURE;
++         if (desired != usage) {
++            if (OH_NativeWindow_NativeWindowHandleOpt(window, SET_USAGE,
++                                                      desired) != 0) {
++               _eglLog(_EGL_WARNING,
++                       "OHOS: SET_USAGE(0x%llx) failed; keeping default usage",
++                       (unsigned long long)desired);
++            } else {
++               uint64_t actual = 0;
++               if (OH_NativeWindow_NativeWindowHandleOpt(window, GET_USAGE,
++                                                         &actual) == 0 &&
++                   (actual & OHOS_USAGE_HW_RENDER) == 0) {
++                  _eglLog(_EGL_WARNING,
++                          "OHOS: window usage readback 0x%llx lacks HW_RENDER",
++                          (unsigned long long)actual);
++               }
++            }
++         }
++      }
++#endif
++   }
++   return true;
++}
++
+ static _EGLSurface *
+-ohos_create_window_surface(_EGLDisplay *disp, _EGLConfig *conf,
+-                           void *native_window, const EGLint *attrib_list)
++ohos_create_surface(_EGLDisplay *disp, EGLint type, _EGLConfig *conf,
++                    void *native, const EGLint *attrs)
+ {
+-   return ohos_create_surface(disp, EGL_WINDOW_BIT, conf, native_window,
+-                              attrib_list);
++   struct dri2_egl_display *dpy = dri2_egl_display(disp);
++   struct ohos_surface *surface = calloc(1, sizeof(*surface));
++   if (!surface) {
++      _eglError(EGL_BAD_ALLOC, "ohos_create_surface");
++      return NULL;
++   }
++   struct dri2_egl_surface *dri = &surface->dri;
++   if (!dri2_init_surface(&dri->base, disp, type, conf, attrs,
++                          !dpy->kopper && type == EGL_WINDOW_BIT, native)) {
++      free(surface);
++      return NULL;
++   }
++   const struct dri_config *config = dri2_get_dri_config(
++      dri2_egl_config(conf), type, dri->base.GLColorspace);
++   if (!config) {
++      _eglError(EGL_BAD_MATCH, "OHOS: unsupported surface type or colorspace");
++      goto fail;
++   }
++   if (type == EGL_WINDOW_BIT && !init_window(dri, native, dpy->kopper))
++      goto fail;
++#ifdef HAVE_LIBDRM
++   if (type == EGL_PIXMAP_BIT) {
++      const BufferHandle *handle = get_handle(native);
++      if (!handle || handle->format != conf->NativeVisualID ||
++          OH_NativeWindow_NativeObjectReference(native)) {
++         _eglError(EGL_BAD_NATIVE_PIXMAP, "OHOS: invalid pixmap");
++         goto fail;
++      }
++      surface->buffer = native;
++      dri->front = import_buffer(dpy, handle);
++      if (!dri->front) {
++         _eglError(EGL_BAD_NATIVE_PIXMAP, "OHOS: pixmap import failed");
++         goto fail;
++      }
++      dri->base.Width = handle->width;
++      dri->base.Height = handle->height;
++   }
++#endif
++   if (!dri2_create_drawable(dpy, config, dri, surface))
++      goto fail;
++   return &dri->base;
++
++fail:
++   ohos_destroy_surface(disp, &dri->base);
++   return NULL;
++}
++
++static _EGLSurface *
++ohos_create_window_surface(_EGLDisplay *disp, _EGLConfig *conf, void *native,
++                           const EGLint *attrs)
++{
++   return ohos_create_surface(disp, EGL_WINDOW_BIT, conf, native, attrs);
+ }
+ 
+ static _EGLSurface *
+ ohos_create_pbuffer_surface(_EGLDisplay *disp, _EGLConfig *conf,
+-                            const EGLint *attrib_list)
++                            const EGLint *attrs)
+ {
+-   return ohos_create_surface(disp, EGL_PBUFFER_BIT, conf, NULL, attrib_list);
++   return ohos_create_surface(disp, EGL_PBUFFER_BIT, conf, NULL, attrs);
+ }
+ 
+-static EGLBoolean
+-ohos_swap_buffers(_EGLDisplay *disp, _EGLSurface *draw)
++#ifdef HAVE_LIBDRM
++static _EGLSurface *
++ohos_create_pixmap_surface(_EGLDisplay *disp, _EGLConfig *conf, void *native,
++                           const EGLint *attrs)
+ {
+-   struct dri2_egl_surface *dri2_surf = dri2_egl_surface(draw);
++   return ohos_create_surface(disp, EGL_PIXMAP_BIT, conf, native, attrs);
++}
+ 
+-   driSwapBuffers(dri2_surf->dri_drawable);
++static const struct dri2_egl_display_vtbl panfrost_vtbl = {
++   .create_window_surface = ohos_create_window_surface,
++   .create_pixmap_surface = ohos_create_pixmap_surface,
++   .create_pbuffer_surface = ohos_create_pbuffer_surface,
++   .destroy_surface = ohos_destroy_surface,
++   .create_image = ohos_create_image,
++   .get_dri_drawable = dri2_surface_get_dri_drawable,
++   .swap_buffers = ohos_swap_buffers,
++   .swap_buffers_with_damage = ohos_swap_damage,
++   .query_buffer_age = ohos_query_age,
++   .query_surface = ohos_query_surface,
++};
++#endif
+ 
++#ifdef HAVE_ZINK
++static EGLBoolean
++kopper_swap_buffers(_EGLDisplay *disp, _EGLSurface *base)
++{
++   if (kopperSwapBuffers(dri2_egl_surface(base)->dri_drawable,
++                         __DRI2_FLUSH_INVALIDATE_ANCILLARY) < 0)
++      return _eglError(EGL_BAD_NATIVE_WINDOW, "OHOS: Kopper swap failed");
+    return EGL_TRUE;
+ }
+ 
+-static const struct dri2_egl_display_vtbl dri2_ohos_display_vtbl = {
++static const struct dri2_egl_display_vtbl kopper_vtbl = {
+    .create_window_surface = ohos_create_window_surface,
+    .create_pbuffer_surface = ohos_create_pbuffer_surface,
+-   .destroy_surface = device_destroy_surface,
++   .destroy_surface = ohos_destroy_surface,
+    .create_image = dri2_create_image_khr,
+    .get_dri_drawable = dri2_surface_get_dri_drawable,
+-   .swap_buffers = ohos_swap_buffers,
++   .swap_buffers = kopper_swap_buffers,
++   .query_surface = ohos_query_surface,
+ };
+ 
+ static void
+@@ -185,24 +704,12 @@ static const __DRIswrastLoaderExtension swrast_loader_extension = {
+    .getDrawableInfo = ohos_drawable_info,
+ };
+ 
+-static unsigned
+-ohos_get_capability(void *loaderPrivate, enum dri_loader_cap cap)
+-{
+-   /* Note: loaderPrivate is _EGLDisplay* */
+-   switch (cap) {
+-   case DRI_LOADER_CAP_RGBA_ORDERING:
+-      return 1;
+-   default:
+-      return 0;
+-   }
+-}
+-
+ static const __DRIdri2LoaderExtension dri2_loader_extension = {
+    .base = {__DRI_DRI2_LOADER, 4},
+    .getCapability = ohos_get_capability,
+ };
+ 
+-static const __DRIextension *image_loader_extensions[] = {
++static const __DRIextension *kopper_extensions[] = {
+    &image_lookup_extension.base,
+    &kopper_loader_extension.base,
+    &swrast_loader_extension.base,
+@@ -221,73 +728,28 @@ load_zink_kopper(_EGLDisplay *disp)
+    if (!dri2_dpy->driver_name)
+       return false;
+ 
+-   if (!dri2_load_driver(disp)) {
+-      free(dri2_dpy->driver_name);
+-      dri2_dpy->driver_name = NULL;
+-      return false;
+-   }
+-
+-   dri2_dpy->loader_extensions = image_loader_extensions;
+-
+-   return true;
++   dri2_dpy->loader_extensions = kopper_extensions;
++   return dri2_load_driver(disp) && dri2_create_screen(disp);
+ }
+ 
++#endif
++
+ static void
+ ohos_add_configs_for_visuals(_EGLDisplay *disp)
+ {
+-   struct dri2_egl_display *dri2_dpy = dri2_egl_display(disp);
+-   static const struct {
+-      int hal_format;
+-      enum pipe_format pipe_format;
+-   } visuals[] = {
+-      {PIXEL_FMT_RGBA_8888, PIPE_FORMAT_RGBA8888_UNORM},
+-      {PIXEL_FMT_RGBX_8888, PIPE_FORMAT_BGRX8888_UNORM},
+-      {PIXEL_FMT_RGB_565, PIPE_FORMAT_B5G6R5_UNORM},
+-      /* This must be after HAL_PIXEL_FMT_RGBA_8888, we only keep BGRA
+-       * visual if it turns out RGBA visual is not available.
+-       */
+-      {PIXEL_FMT_BGRA_8888, PIPE_FORMAT_BGRA8888_UNORM},
+-   };
+-
+-   unsigned int format_count[ARRAY_SIZE(visuals)] = {0};
+-
+-   bool has_rgba = false;
+-   for (int i = 0; i < ARRAY_SIZE(visuals); i++) {
+-      if (visuals[i].hal_format == PIXEL_FMT_BGRA_8888 && has_rgba)
+-         continue;
+-      for (int j = 0; dri2_dpy->driver_configs[j]; j++) {
+-         const struct gl_config *gl_config =
+-            (struct gl_config *)dri2_dpy->driver_configs[j];
+-
+-         /* Rather than have duplicate table entries for _SRGB formats, just
+-          * use the linear version of the format for the comparision:
+-          */
+-         enum pipe_format linear_format =
+-            util_format_linear(gl_config->color_format);
+-         if (linear_format != visuals[i].pipe_format)
+-            continue;
+-
+-         const EGLint surface_type = EGL_WINDOW_BIT | EGL_PBUFFER_BIT;
+-         const EGLint config_attrs[] = {
+-            EGL_NATIVE_VISUAL_ID, visuals[i].hal_format, EGL_NATIVE_VISUAL_TYPE,
+-            visuals[i].hal_format, EGL_NONE};
+-
+-         _eglLog(_EGL_DEBUG, "calling dri2_add_config for %x",
+-                 visuals[i].hal_format);
+-         struct dri2_egl_config *dri2_conf = dri2_add_config(
+-            disp, dri2_dpy->driver_configs[j], surface_type, config_attrs);
+-         if (dri2_conf)
+-            format_count[i]++;
+-      }
+-
+-      if (visuals[i].hal_format == PIXEL_FMT_RGBA_8888 && format_count[i])
+-         has_rgba = true;
+-   }
+-
+-   for (int i = 0; i < ARRAY_SIZE(format_count); i++) {
+-      if (!format_count[i]) {
+-         _eglLog(_EGL_DEBUG, "No DRI config supports native format 0x%x",
+-                 visuals[i].hal_format);
++   struct dri2_egl_display *dpy = dri2_egl_display(disp);
++   EGLint types = EGL_WINDOW_BIT | EGL_PBUFFER_BIT;
++   if (!dpy->kopper)
++      types |= EGL_PIXMAP_BIT;
++
++   for (unsigned i = 0; i < ARRAY_SIZE(visuals); i++) {
++      const struct ohos_visual *v = &visuals[i];
++      const EGLint attrs[] = {EGL_NATIVE_VISUAL_ID, v->native,
++                              EGL_NATIVE_VISUAL_TYPE, v->native, EGL_NONE};
++      for (unsigned j = 0; dpy->driver_configs[j]; j++) {
++         const struct dri_config *config = dpy->driver_configs[j];
++         if (util_format_linear(config->modes.color_format) == v->format)
++            dri2_add_config(disp, config, types, attrs);
+       }
+    }
+ }
+@@ -295,37 +757,46 @@ ohos_add_configs_for_visuals(_EGLDisplay *disp)
+ EGLBoolean
+ dri2_initialize_ohos(_EGLDisplay *disp)
+ {
+-   const char *err;
+-   struct dri2_egl_display *dri2_dpy = dri2_display_create(disp);
+-   if (!dri2_dpy)
++   /* The core owns each display attempt and retries with Options.Zink set. */
++   struct dri2_egl_display *dpy = dri2_egl_display(disp);
++   const struct dri2_egl_display_vtbl *vtbl;
++   if (disp->Options.ForceSoftware)
++      return _eglError(EGL_NOT_INITIALIZED, "OHOS: no swrast window backend");
++
++   if (disp->Options.Zink) {
++#ifdef HAVE_ZINK
++      if (!dpy->kopper || !load_zink_kopper(disp))
++         return _eglError(EGL_NOT_INITIALIZED, "OHOS: Kopper unavailable");
++      vtbl = &kopper_vtbl;
++#else
++      return _eglError(EGL_NOT_INITIALIZED, "OHOS: Zink not built");
++#endif
++   } else {
++#ifdef HAVE_LIBDRM
++      if (!load_panfrost(disp)) {
++         _eglLog(_EGL_DEBUG, "OHOS: no usable Panfrost render node");
++         return EGL_FALSE;
++      }
++      vtbl = &panfrost_vtbl;
++#else
+       return EGL_FALSE;
+-
+-   err = "DRI2: failed to load driver";
+-   if (!load_zink_kopper(disp))
+-      goto cleanup;
+-
+-   if (!dri2_create_screen(disp)) {
+-      err = "DRI2: failed to create screen";
+-      goto cleanup;
++#endif
+    }
+ 
+    dri2_setup_screen(disp);
+-
+-   /* Create configs *after* enabling extensions because presence of DRI
+-    * driver extensions can affect the capabilities of EGLConfigs.
+-    */
++   disp->Extensions.OHOS_image_native_buffer = !dpy->kopper;
++   disp->Extensions.KHR_image_pixmap = !dpy->kopper;
++   disp->Extensions.EXT_buffer_age = !dpy->kopper;
++   disp->Extensions.EXT_swap_buffers_with_damage = !dpy->kopper;
++   if (dpy->kopper) {
++      disp->Extensions.KHR_image = EGL_TRUE;
++      disp->Extensions.KHR_partial_update = EGL_FALSE;
++   } else {
++      disp->Extensions.EXT_protected_content = EGL_FALSE;
++      disp->Extensions.EXT_protected_surface = EGL_FALSE;
++      disp->Extensions.EXT_surface_compression = EGL_FALSE;
++   }
+    ohos_add_configs_for_visuals(disp);
+-
+-   disp->Extensions.KHR_image = EGL_TRUE;
+-
+-   /* Fill vtbl last to prevent accidentally calling virtual function during
+-    * initialization.
+-    */
+-   dri2_dpy->vtbl = &dri2_ohos_display_vtbl;
+-
++   dpy->vtbl = vtbl;
+    return EGL_TRUE;
+-
+-cleanup:
+-   dri2_display_destroy(disp);
+-   return _eglError(EGL_NOT_INITIALIZED, err);
+ }
+diff --git a/src/egl/main/eglapi.c b/src/egl/main/eglapi.c
+index 7a15633..d63b5f8 100644
+--- a/src/egl/main/eglapi.c
++++ b/src/egl/main/eglapi.c
+@@ -404,8 +404,10 @@ _eglConvertAttribsToInt(const EGLAttrib *attr_list)
+ static void
+ setenv_to_ohos(void)
+ {
++#ifndef HAVE_PANFROST
+    setenv("MESA_LOADER_DRIVER_OVERRIDE", "zink", 0);
+    setenv("MESA_GLES_VERSION_OVERRIDE", "3.2", 0);
++#endif
+    setenv("MESA_SHADER_CACHE_DIR", "/data/storage/el2/base/cache/", 1);
+ }
+ 
+@@ -620,6 +622,8 @@ _eglCreateExtensionsString(_EGLDisplay *disp)
+    _EGL_CHECK_EXTENSION(NV_context_priority_realtime);
+    _EGL_CHECK_EXTENSION(NV_post_sub_buffer);
+ 
++   _EGL_CHECK_EXTENSION(OHOS_image_native_buffer);
++
+    _EGL_CHECK_EXTENSION(WL_bind_wayland_display);
+    _EGL_CHECK_EXTENSION(WL_create_wayland_buffer_from_image);
+ 
+@@ -714,6 +718,9 @@ eglInitialize(EGLDisplay dpy, EGLint *major, EGLint *minor)
+        * If the initialisation fails, try again using only software rendering.
+        */
+       if (!_eglDriver.Initialize(disp)) {
++#if defined(HAVE_OHOS_PLATFORM) && defined(HAVE_PANFROST) && !defined(HAVE_ZINK) && !defined(HAVE_SWRAST)
++         RETURN_EGL_ERROR(disp, EGL_NOT_INITIALIZED, EGL_FALSE);
++#else
+          if (disp->Options.ForceSoftware)
+             RETURN_EGL_ERROR(disp, EGL_NOT_INITIALIZED, EGL_FALSE);
+          else {
+@@ -731,6 +738,7 @@ eglInitialize(EGLDisplay dpy, EGLint *major, EGLint *minor)
+                   RETURN_EGL_ERROR(disp, EGL_NOT_INITIALIZED, EGL_FALSE);
+             }
+          }
++#endif
+       }
+ 
+       disp->Initialized = EGL_TRUE;
+diff --git a/src/egl/main/egldisplay.h b/src/egl/main/egldisplay.h
+index 58f2192..cf617f1 100644
+--- a/src/egl/main/egldisplay.h
++++ b/src/egl/main/egldisplay.h
+@@ -157,6 +157,8 @@ struct _egl_extensions {
+    EGLBoolean NV_post_sub_buffer;
+    EGLBoolean NV_context_priority_realtime;
+ 
++   EGLBoolean OHOS_image_native_buffer;
++
+    EGLBoolean WL_bind_wayland_display;
+    EGLBoolean WL_create_wayland_buffer_from_image;
+ };
+diff --git a/src/gallium/frontends/dri/dri2.c b/src/gallium/frontends/dri/dri2.c
+index d7d0b17..8f701a1 100644
+--- a/src/gallium/frontends/dri/dri2.c
++++ b/src/gallium/frontends/dri/dri2.c
+@@ -324,8 +324,15 @@ dri2_allocate_textures(struct dri_context *ctx,
+    /* First get the buffers from the loader */
+    if (image) {
+       if (!dri_image_drawable_get_buffers(drawable, &images,
+-                                          statts, statts_count))
++                                          statts, statts_count)) {
++         for (i = 0; i < statts_count; i++) {
++            if (statts[i] == ST_ATTACHMENT_DEPTH_STENCIL)
++               continue;
++            pipe_resource_reference(&drawable->textures[statts[i]], NULL);
++            pipe_resource_reference(&drawable->msaa_textures[statts[i]], NULL);
++         }
+          return;
++      }
+    }
+    else {
+       buffers = dri2_drawable_get_buffers(drawable, statts, &num_buffers);
+diff --git a/src/gallium/frontends/dri/dri_drawable.c b/src/gallium/frontends/dri/dri_drawable.c
+index c909967..6118ed0 100644
+--- a/src/gallium/frontends/dri/dri_drawable.c
++++ b/src/gallium/frontends/dri/dri_drawable.c
+@@ -78,6 +78,10 @@ dri_st_framebuffer_validate(struct st_context *st,
+ 
+          drawable->allocate_textures(ctx, drawable, statts, count);
+ 
++         if ((statt_mask & BITFIELD_BIT(ST_ATTACHMENT_BACK_LEFT)) &&
++             !textures[ST_ATTACHMENT_BACK_LEFT])
++            return false;
++
+          /* add existing textures */
+          for (i = 0; i < ST_ATTACHMENT_COUNT; i++) {
+             if (textures[i])
+@@ -96,9 +100,11 @@ dri_st_framebuffer_validate(struct st_context *st,
+        pscreen->set_damage_region) {
+       struct pipe_resource *resource = textures[ST_ATTACHMENT_BACK_LEFT];
+ 
+-      pscreen->set_damage_region(pscreen, resource,
+-                                 drawable->num_damage_rects,
+-                                 drawable->damage_rects);
++      if (resource) {
++         pscreen->set_damage_region(pscreen, resource,
++                                    drawable->num_damage_rects,
++                                    drawable->damage_rects);
++      }
+    }
+ 
+    if (!out)

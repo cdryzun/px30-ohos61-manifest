@@ -4,13 +4,13 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MANIFEST_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 MANIFEST_URL="${MANIFEST_URL:-https://github.com/cdryzun/px30-ohos61-manifest.git}"
-MANIFEST_BRANCH="${MANIFEST_BRANCH:-main}"
+MANIFEST_BRANCH="${MANIFEST_BRANCH:-refs/tags/v6.1.1-lts-r2}"
 
 WORKSPACE="${PWD}/px30-ohos61-workspace"
 OUTPUT_DIR=""
 ROCKDEV_TOOLS="${ROCKDEV_TOOLS:-}"
 MODE="full"
-JOBS="$(nproc 2>/dev/null || echo 8)"
+JOBS="$(nproc)"
 DRY_RUN=0
 
 usage() {
@@ -21,11 +21,10 @@ One-click reproducible sync, build, pack, and provenance script for
 Rockchip PX30 MINI EVB OpenHarmony 6.1.1 LTS (API 23, Linux 6.6.101).
 
 Options:
-  --mode <mode>          full | sync | prebuilts | build | fast-rebuild | pack | verify (default: full)
+  --mode <mode>          full | sync | prebuilts | build | fast-rebuild | pack | preflight | verify (default: full)
   --workspace <dir>      OpenHarmony SDK workspace path (default: ./px30-ohos61-workspace)
   --output-dir <dir>     Output directory for update.img and provenance (default: <workspace>/out/px30_release)
   --rockdev-tools <dir>  Directory containing Rockchip afptool and rkImageMaker (or found in PATH)
-  --jobs <N>             Parallel repo sync jobs (default: nproc = ${JOBS})
   --dry-run              Print planned commands without modifying files
   -h, --help             Show this help message
 EOF
@@ -54,7 +53,6 @@ while [[ $# -gt 0 ]]; do
     --workspace) WORKSPACE="${2:-}"; shift 2 ;;
     --output-dir) OUTPUT_DIR="${2:-}"; shift 2 ;;
     --rockdev-tools) ROCKDEV_TOOLS="${2:-}"; shift 2 ;;
-    --jobs) JOBS="${2:-}"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown option: $1" ;;
@@ -62,10 +60,11 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$MODE" in
-  full|sync|prebuilts|build|fast-rebuild|pack|verify) ;;
+  full|sync|prebuilts|build|fast-rebuild|pack|preflight|verify) ;;
   *) die "Unsupported --mode: $MODE" ;;
 esac
 
+[[ -n "$WORKSPACE" ]] || die "Workspace path is empty"
 if [[ -z "$OUTPUT_DIR" ]]; then
   OUTPUT_DIR="${WORKSPACE}/out/px30_release"
 fi
@@ -74,19 +73,18 @@ do_sync() {
   log "Syncing OpenHarmony 6.1.1 LTS + PX30 pinned manifest into ${WORKSPACE}"
   run_cmd mkdir -p "$WORKSPACE"
   if [[ "$DRY_RUN" -eq 1 ]]; then
-    printf "[dry-run] (cd %q && repo init -u %q -b %q -m default.xml --no-repo-verify)\n" "$WORKSPACE" "$MANIFEST_URL" "$MANIFEST_BRANCH"
+    printf "[dry-run] (cd %q && repo init -u %q -b %q -m default.xml)\n" "$WORKSPACE" "$MANIFEST_URL" "$MANIFEST_BRANCH"
     printf "[dry-run] (cd %q && repo sync -c -j%q --no-tags)\n" "$WORKSPACE" "$JOBS"
-    printf "[dry-run] (cd %q && repo forall -c git lfs pull)\n" "$WORKSPACE"
+    printf "[dry-run] (cd %q && repo forall -e -c \"git lfs pull\")\n" "$WORKSPACE"
     return 0
   fi
+  command -v git-lfs >/dev/null || die "Install Git LFS before syncing"
   command -v repo >/dev/null 2>&1 || die "repo tool not found in PATH"
   (
     cd "$WORKSPACE"
-    repo init -u "$MANIFEST_URL" -b "$MANIFEST_BRANCH" -m default.xml --no-repo-verify
+    repo init -u "$MANIFEST_URL" -b "$MANIFEST_BRANCH" -m default.xml
     repo sync -c -j"$JOBS" --no-tags
-    if command -v git-lfs >/dev/null 2>&1; then
-      repo forall -c "git lfs pull" || true
-    fi
+    repo forall -e -c "git lfs pull"
   )
 }
 
@@ -98,6 +96,33 @@ do_prebuilts() {
   fi
   [[ -f "$WORKSPACE/build/prebuilts_download.sh" ]] || die "Missing $WORKSPACE/build/prebuilts_download.sh (run --mode sync first)"
   (cd "$WORKSPACE" && bash build/prebuilts_download.sh)
+}
+
+do_preflight() {
+  if [[ "$DRY_RUN" -eq 1 ]]; then
+    printf '%s\n' '[dry-run] Check meson>=1.1.0, mako and PyYAML with the host Python'
+    return
+  fi
+  local meson_bin=meson
+  if [[ -f /usr/local/bin/meson ]]; then
+    meson_bin=/usr/local/bin/meson
+  fi
+  local version
+  version="$("$meson_bin" --version)" || die "Install meson>=1.1.0"
+  python3 -B - "$version" <<'PYTHON'
+import re
+import sys
+
+version = sys.argv[1]
+if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version) or tuple(map(int, version.split('.'))) < (1, 1, 0):
+    sys.exit(f"Expected meson>=1.1.0, found {version}")
+try:
+    import mako
+    import yaml
+except ImportError as exc:
+    sys.exit(f"Install mako and PyYAML for {sys.executable}: {exc}")
+print(f"Meson {version}, Mako {mako.__version__}, PyYAML {yaml.__version__}")
+PYTHON
 }
 
 do_build() {
@@ -129,7 +154,7 @@ resolve_rockdev_tool() {
 }
 
 do_pack() {
-  log "Packing Android boot.img (v0) and Rockchip standalone PX30-OHOS6.1LTS-final-update.img"
+  log "Packing Android boot.img (v0) and Rockchip standalone PX30-OHOS6.1LTS-panfrost-r2-update.img"
   local img_dir="${WORKSPACE}/out/px30_evb/packages/phone/images"
   local k_dir="${WORKSPACE}/out/kernel/OBJ/linux-6.6"
   local loader_dir="${WORKSPACE}/device/board/rockchip/px30_evb/loader"
@@ -138,7 +163,7 @@ do_pack() {
   if [[ "$DRY_RUN" -eq 1 ]]; then
     printf "[dry-run] python3 %q --kernel %q --ramdisk %q --second %q --output %q\n" "$MANIFEST_DIR/packaging/mkbootimg_px30.py" "$k_dir/arch/arm64/boot/Image" "$img_dir/ramdisk.img" "$k_dir/resource.img" "$pack_dir/Image/boot.img"
     printf "[dry-run] afptool -pack %q %q\n" "$pack_dir" "$OUTPUT_DIR/firmware.img"
-    printf "[dry-run] rkImageMaker -RKPX30 %q %q %q -os_type:androidos\n" "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-final-update.img"
+    printf "[dry-run] rkImageMaker -RKPX30 %q %q %q -os_type:androidos\n" "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
     printf "[dry-run] write %q and %q\n" "$OUTPUT_DIR/SHA256SUMS.txt" "$OUTPUT_DIR/build_provenance.json"
     return 0
   fi
@@ -151,8 +176,11 @@ do_pack() {
     [[ -f "$req" ]] || die "Required build artifact missing: $req"
   done
 
-  rm -rf "$pack_dir"
-  mkdir -p "$pack_dir/Image" "$OUTPUT_DIR"
+  for name in pack_stage firmware.img boot_panfrost_r2.img PX30-OHOS6.1LTS-panfrost-r2-update.img SHA256SUMS.txt build_provenance.json; do
+    [[ ! -e "$OUTPUT_DIR/$name" && ! -L "$OUTPUT_DIR/$name" ]] || die "Choose a new --output-dir to keep $name"
+  done
+  mkdir -p "$OUTPUT_DIR"
+  mkdir "$pack_dir" "$pack_dir/Image"
 
   cp "$MANIFEST_DIR/packaging/package-file" "$pack_dir/package-file"
   cp "$MANIFEST_DIR/packaging/parameter.txt" "$pack_dir/Image/parameter.txt"
@@ -168,15 +196,16 @@ do_pack() {
   done
 
   "$afptool" -pack "$pack_dir" "$OUTPUT_DIR/firmware.img"
-  "$rkimg" -RKPX30 "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-final-update.img" -os_type:androidos
+  "$rkimg" -RKPX30 "$pack_dir/Image/MiniLoaderAll.bin" "$OUTPUT_DIR/firmware.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img" -os_type:androidos
   rm -f "$OUTPUT_DIR/firmware.img"
 
   (
     cd "$OUTPUT_DIR"
-    sha256sum PX30-OHOS6.1LTS-final-update.img > SHA256SUMS.txt
+    cp pack_stage/Image/boot.img boot_panfrost_r2.img
+    sha256sum boot_panfrost_r2.img PX30-OHOS6.1LTS-panfrost-r2-update.img > SHA256SUMS.txt
   )
-  write_provenance "$pack_dir/Image/boot.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-final-update.img"
-  log "Packaging complete: $OUTPUT_DIR/PX30-OHOS6.1LTS-final-update.img"
+  write_provenance "$OUTPUT_DIR/boot_panfrost_r2.img" "$OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
+  log "Packaging complete: $OUTPUT_DIR/PX30-OHOS6.1LTS-panfrost-r2-update.img"
 }
 
 write_provenance() {
@@ -189,7 +218,8 @@ man_dir, ws_dir, boot_p, upd_p, out_p = [pathlib.Path(x) for x in sys.argv[1:6]]
 
 def git_rev(path):
     r = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else None
+    r.check_returncode()
+    return r.stdout.strip()
 
 def sha256_file(path):
     h = hashlib.sha256()
@@ -207,6 +237,7 @@ tracked = [
     "foundation/communication/wifi",
     "foundation/graphic/graphic_2d",
     "third_party/libjpeg-turbo",
+    "third_party/mesa3d",
     "kernel/linux/config",
 ]
 repos = {p: git_rev(ws_dir / p) for p in tracked}
@@ -218,8 +249,8 @@ doc = {
     "manifest_commit": git_rev(man_dir),
     "repositories": repos,
     "artifacts": {
-        "boot.img": {"bytes": boot_p.stat().st_size, "sha256": sha256_file(boot_p)},
-        "PX30-OHOS6.1LTS-final-update.img": {"bytes": upd_p.stat().st_size, "sha256": sha256_file(upd_p)},
+        "boot_panfrost_r2.img": {"bytes": boot_p.stat().st_size, "sha256": sha256_file(boot_p)},
+        "PX30-OHOS6.1LTS-panfrost-r2-update.img": {"bytes": upd_p.stat().st_size, "sha256": sha256_file(upd_p)},
     },
 }
 out_p.write_text(json.dumps(doc, indent=2) + "\n")
@@ -235,21 +266,32 @@ import pathlib, xml.etree.ElementTree as ET, sys
 
 man = pathlib.Path(sys.argv[1])
 seen = {}
+pins = {}
 def walk(rel):
     r = ET.fromstring((man / rel).read_text())
     for inc in r.findall("include"):
         walk(inc.attrib["name"])
     for proj in r.findall("project"):
         path = proj.attrib.get("path", proj.attrib["name"])
-        assert path not in seen, f"Duplicate project path: {path}"
+        if path in seen:
+            sys.exit(f"Duplicate project path: {path}")
         seen[path] = rel
+        if proj.get("remote") == "github":
+            sha = proj.get("revision", "")
+            if len(sha) != 40 or any(c not in "0123456789abcdef" for c in sha):
+                sys.exit(f"Invalid commit for {path}")
+            pins[path] = sha
 walk("default.xml")
 patches = sorted((man / "patches").glob("*.patch"))
-assert len(patches) == 7, f"Expected 7 patches, found {len(patches)}"
+if len(pins) != 10 or "third_party/mesa3d" not in pins:
+    sys.exit("Expected ten PX30 pins including Mesa")
+if len(patches) != 8:
+    sys.exit(f"Expected eight patches, found {len(patches)}")
 for pf in patches:
     raw = pf.read_bytes()
-    assert raw.strip(), f"Empty patch: {pf.name}"
-    assert b"Binary files " not in raw, f"Binary placeholder in {pf.name}"
+    raw.decode("utf-8")
+    if not raw.startswith(b"diff --git ") or any(mark in raw for mark in (b"Binary files ", b"GIT binary patch", b"\0")):
+        sys.exit(f"Invalid text patch: {pf.name}")
 print(f"VERIFY PASS: {len(seen)} unique projects in default.xml, {len(patches)} clean pure-text patches.")
 PY
 }
@@ -257,11 +299,13 @@ PY
 case "$MODE" in
   sync) do_sync ;;
   prebuilts) do_prebuilts ;;
-  build) do_build 0 ;;
-  fast-rebuild) do_build 1 ;;
+  preflight) do_preflight ;;
+  build) do_preflight; do_build 0 ;;
+  fast-rebuild) do_preflight; do_build 1 ;;
   pack) do_pack ;;
   verify) do_verify ;;
   full)
+    do_preflight
     do_sync
     do_prebuilts
     do_build 0

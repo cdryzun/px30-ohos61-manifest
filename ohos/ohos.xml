@@ -184,10 +184,10 @@
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system" name="global_i18n" path="base/global/i18n" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:standard,ohos:system" name="global_resource_management" path="base/global/resource_management" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:standard,ohos:system" name="global_timezone" path="base/global/timezone" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
-  <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="px30-ohos61-graphic_2d" path="foundation/graphic/graphic_2d" remote="github" revision="c527b688dfcf3ee00a61aedceeb5537547b056f2" />
+  <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="px30-ohos61-graphic_2d" path="foundation/graphic/graphic_2d" remote="github" revision="3457cf657875eeeb7899ace5dc191a515476d04e" />
   <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="graphic_graphics_effect" path="foundation/graphic/graphics_effect" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="graphic_graphic_3d" path="foundation/graphic/graphic_3d" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
-  <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="third_party_mesa3d" path="third_party/mesa3d" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
+  <project groups="default,ohos:standard,ohos:system,ohos:chipset" name="px30-ohos61-third_party_mesa3d" path="third_party/mesa3d" remote="github" revision="843c4f1d105f5a5eed5ad854e82473291ba3e408" />
   <project groups="default,ohos:standard,ohos:system" name="window_window_manager" path="foundation/window/window_manager" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system,ohos:chipset" name="hiviewdfx_blackbox_lite" path="base/hiviewdfx/blackbox_lite" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system,ohos:chipset" name="hiviewdfx_faultloggerd" path="base/hiviewdfx/faultloggerd" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
@@ -202,7 +202,7 @@
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:system,ohos:chipset" name="hiviewdfx_hiview" path="base/hiviewdfx/hiview" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system" name="interface_sdk-js" path="interface/sdk-js" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system" name="interface_sdk_c" path="interface/sdk_c" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
-  <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="px30-ohos61-kernel_linux_config" path="kernel/linux/config" remote="github" revision="863ef99c83d4b325ffbaa041d0fe0179d25fafa5" />
+  <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="px30-ohos61-kernel_linux_config" path="kernel/linux/config" remote="github" revision="1844c01fa11bac66c59d99302f655bb8fd4283f8" />
   <project groups="default,ohos:small,ohos:standard,ohos:chipset,ohos:system" name="kernel_linux_patches" path="kernel/linux/patches" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:chipset" name="kernel_linux_build" path="kernel/linux/build" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
   <project groups="default,ohos:small,ohos:standard,ohos:system,ohos:chipset" clone-depth="1" name="kernel_linux_5.10" path="kernel/linux/linux-5.10" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />

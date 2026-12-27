@@ -250,17 +250,18 @@ index 592107a..4449152 100644
      if (RSSystemProperties::IsUseVulkan()) {
          auto derivedPtr = std::static_pointer_cast<RSSurfaceOhosVulkan>(surface); // gpu render
 diff --git a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
-index d2b84bc..68cb96b 100755
+index d2b84bc..0d15ba6 100755
 --- a/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
 +++ b/rosen/modules/render_service_base/src/platform/ohos/rs_system_properties.cpp
-@@ -1820,5 +1820,12 @@ bool RSSystemProperties::GetReleaseImageOneByOneFlag()
+@@ -1820,5 +1820,13 @@ bool RSSystemProperties::GetReleaseImageOneByOneFlag()
      const char *enable = CachedParameterGetChanged(g_Handle, &changed);
      return ConvertToInt(enable, 1) != 0;
  }
 +
 +bool RSSystemProperties::IsCpuRenderEnabled()
 +{
-+    static bool enabled = system::GetBoolParameter("const.product.cpu_render", false);
++    static bool enabled = system::GetBoolParameter("const.product.cpu_render", false) ||
++        system::GetBoolParameter("persist.graphic.force_cpu", false);
 +    return enabled;
 +}
 +

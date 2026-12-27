@@ -1,6 +1,6 @@
 diff --git a/linux-6.6/px30_evb/arch/arm64_defconfig b/linux-6.6/px30_evb/arch/arm64_defconfig
 new file mode 100644
-index 0000000..92ff3ed
+index 0000000..d621419
 --- /dev/null
 +++ b/linux-6.6/px30_evb/arch/arm64_defconfig
 @@ -0,0 +1,6202 @@
@@ -3444,7 +3444,7 @@ index 0000000..92ff3ed
 +# CONFIG_TINYDRM_ST7735R is not set
 +# CONFIG_DRM_PL111 is not set
 +# CONFIG_DRM_LIMA is not set
-+# CONFIG_DRM_PANFROST is not set
++CONFIG_DRM_PANFROST=y
 +# CONFIG_DRM_TIDSS is not set
 +# CONFIG_DRM_LEGACY is not set
 +# CONFIG_MALI400 is not set

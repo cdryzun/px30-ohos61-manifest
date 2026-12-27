@@ -4,6 +4,7 @@
   <remote fetch="https://gitcode.com/openharmony" name="gitcode" review="https://gitcode.com/openharmony/" />
   <default remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" sync-j="4" />
   <project groups="default,ohos:mini,ohos:small,ohos:standard,ohos:chipset" name="device_board_hihope" path="device/board/hihope" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
+  <!-- v6.1.1-lts-r2 retains the PX30 SoC tree without the unused RK3588 G610 blob. -->
   <project groups="default,ohos:standard,ohos:chipset" name="px30-ohos61-device_soc_rockchip" path="device/soc/rockchip" remote="github" revision="f98d59ee89ba6652e399049f788fac1bb6336452" />
   <project groups="default,ohos:mini,ohos:standard,ohos:chipset" name="vendor_hihope" path="vendor/hihope" remote="gitcode" revision="refs/tags/OpenHarmony-v6.1.1-LTS" />
 </manifest>
